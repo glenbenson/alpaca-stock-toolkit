@@ -1,0 +1,32 @@
+Stratagies
+
+https://www.youtube.com/watch?v=OwvElpGjLKI
+Trend lines 
+when the 20 moves above the 50 = going up
+when the 20 moves below the 50 going down
+
+Both are moving averages: lines showing a stock's average price over the last N days, which smooth out the daily noise so you can see the trend. The difference is how they weigh the days.
+
+SMA (simple moving average): every day counts equally. A 50-day SMA is the sum of the last 50 closing prices divided by 50.
+
+Smooth and steady: it reacts slowly to new moves.
+Good for: the big-picture trend. The 50-day and 200-day SMAs are the ones most traders watch, which is why they're the chart's default.
+
+EMA (exponential moving average): recent days count more than older ones.
+
+Turns sooner: it follows the price more closely and turns faster when the trend changes.
+Good for: shorter-term trading and catching moves earlier. Common choices are the 9, 10, 21 and 50-day EMAs.
+Downside: it reacts to noise more, so it gives more false signals.
+
+Example: a stock has been flat at $100 and suddenly jumps to $110 for three days.
+
+20-day SMA: rises slowly, to about $101.50.
+20-day EMA: rises faster, to about $102.70, because the latest days weigh more.
+
+How traders read them:
+
+Price above a rising average: an uptrend. Below a falling one: a downtrend.
+Shorter crossing above longer: for example the 50 crossing above the 200 is a bullish signal (the "golden cross"); crossing below is the "death cross".
+Support: in strong uptrends, price often pulls back to the 21-day EMA or 50-day SMA and bounces.
+
+In Stock Hub, each of the 3 trend lines can be either type. A popular setup is 21 EMA (short-term), 50 SMA (medium) and 200 SMA (long-term).

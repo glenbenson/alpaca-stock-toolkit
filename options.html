@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Options Chains</title>
+<style>
+  :root { --ink:#1b2430; --muted:#5b6675; --line:#dde3ea; --bg:#f3f6fa; --head:#1f3a5f; --accent:#2e6db4; --good:#137a3d; --bad:#b42318;
+          --call:#e5f5e9; --callH:#d4eedc; --callI:#cdebd6; --put:#fde8e6; --putH:#f9d8d4; --putI:#f6d0cb; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html, body { height:100%; }
+  body { margin:0; font:14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--ink); background:var(--bg); display:flex; flex-direction:column; }
+  header { background:var(--head); color:#fff; padding:10px 20px; display:flex; align-items:center; gap:16px; flex:none; }
+  header h1 { margin:0; font-size:19px; font-weight:650; }
+  header p { margin:0; color:#c9d6e6; font-size:12.5px; flex:1; }
+  header a { color:#c9d6e6; font-weight:600; font-size:13px; }
+  .hbtn { background:transparent; border:1px solid #6d86a8; color:#fff; padding:3px 10px; }
+  main { padding:12px 20px 20px; display:flex; flex-direction:column; gap:10px; flex:1; min-height:0; overflow:auto; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 14px; flex:none; }
+  .panel.grow { flex:1 0 auto; height:max(480px, calc(100vh - 140px)); display:flex; flex-direction:column; }
+  .panel h2 { margin:0; font-size:15px; color:var(--head); }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .row + .row { margin-top:8px; }
+  .cols2 { display:grid; grid-template-columns:1.5fr 1fr; gap:10px; }
+  @media (max-width:1050px) { .cols2 { grid-template-columns:1fr; } }
+  label.f { display:flex; flex-direction:column; gap:2px; font-size:12px; font-weight:600; color:var(--muted); }
+  label.c { font-size:13px; display:inline-flex; gap:5px; align-items:center; cursor:pointer; }
+  button { font:inherit; font-weight:600; padding:6px 13px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button.danger { background:#fff; color:var(--bad); border-color:#e3a39c; }
+  button.small { padding:3px 9px; font-size:12.5px; }
+  button:disabled { opacity:.5; cursor:default; }
+  input[type=text], input[type=number], input[type=search], select, textarea { font:inherit; padding:5px 8px; border:1px solid #c5ceda; border-radius:6px; background:#fff; color:var(--ink); }
+  input[type=number] { width:78px; }
+  textarea { width:100%; min-height:40px; resize:vertical; font-family:Consolas, monospace; font-size:13px; }
+  .status { font-size:13px; color:var(--muted); } .status.error { color:var(--bad); font-weight:600; }
+  .note { font-size:12px; color:var(--muted); }
+  .spinner { display:inline-block; width:12px; height:12px; border:2px solid #c5ceda; border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; vertical-align:-2px; margin-right:6px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .joblog { font-family:Consolas, monospace; font-size:12px; background:#0f1b2b; color:#cfe0f5; border-radius:6px; padding:6px 10px; max-height:110px; overflow:auto; white-space:pre-wrap; margin-top:8px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { border:1px solid #c5ceda; background:#fff; color:#34445a; border-radius:20px; padding:3px 11px; font-size:12.5px; font-weight:600; cursor:pointer; user-select:none; }
+  .chip.on { border-color:var(--accent); background:#e3eefb; color:var(--accent); }
+  .chip.c-call.on { background:var(--call); border-color:#5cb87a; color:#0e5a2c; } .chip.c-put.on { background:var(--put); border-color:#e3a39c; color:#8b1a10; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:7px 10px; background:#fbfcfe; }
+  .card .k { font-size:11.5px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.02em; }
+  .card .v { font-size:18px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .card .s { font-size:11.5px; color:var(--muted); }
+  .pos { color:var(--good); } .neg { color:var(--bad); }
+  .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:6px; flex:none; }
+  .count { font-size:12.5px; color:var(--muted); flex:1; min-width:160px; }
+  .wrap { overflow:auto; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .grow .wrap { flex:1; min-height:200px; }
+  table { border-collapse:separate; border-spacing:0; width:100%; }
+  th, td { padding:5px 9px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  thead th { position:sticky; top:0; background:#eef2f7; font-size:12px; color:#34445a; cursor:pointer; user-select:none; z-index:2; }
+  thead th:hover { background:#e1e8f1; }
+  thead tr.filters th { top:28px; background:#f6f8fb; cursor:default; padding:3px 5px; }
+  thead tr.filters input { width:100%; min-width:50px; padding:2px 5px; font-size:12px; }
+  th.drag-over { box-shadow:inset 3px 0 0 var(--accent); }
+  th .arrow { color:#9aa7b8; margin-left:4px; font-size:10px; } th.sorted .arrow { color:var(--accent); }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.call td { background:var(--call); } tr.put td { background:var(--put); }
+  tr.call.itm td { background:var(--callI); } tr.put.itm td { background:var(--putI); }
+  tr.call:hover td { background:var(--callH); } tr.put:hover td { background:var(--putH); }
+  tr.grp td { cursor:pointer; font-weight:600; border-bottom:1px solid #c9d3df; user-select:none; padding:7px 9px; }
+  tr.grp.call td { background:#cfeed8; } tr.grp.put td { background:#f7d3ce; }
+  tr.grp.call:hover td { background:#bfe6cb; } tr.grp.put:hover td { background:#f2c3bd; }
+  tr.grp .caret { display:inline-block; width:14px; color:#34445a; transition:transform .12s; }
+  tr.grp.open .caret { transform:rotate(90deg); }
+  tr.grp .gstats { font-weight:400; color:#34445a; margin-left:14px; font-size:12.5px; }
+  tr.grp .gstats b { font-weight:650; }
+  #sumTable tbody tr:hover td { background:#f5f8fc; } #sumTable tr.sel td { background:#e3eefb; }
+  .pill { display:inline-block; padding:0 8px; border-radius:10px; font-size:12px; font-weight:700; }
+  .p-call { background:#bfe8cb; color:#0e5a2c; } .p-put { background:#f6c1bc; color:#8b1a10; }
+  .p-ITM { background:#1f3a5f; color:#fff; } .p-ATM { background:#f6e39a; color:#6b4f00; } .p-OTM { background:#e9edf2; color:#56606c; }
+  .lnk { cursor:pointer; color:var(--accent); font-weight:600; } .lnk:hover { text-decoration:underline; }
+  mark { background:#fff2a8; padding:0; }
+  .empty { padding:26px; text-align:center; color:var(--muted); white-space:normal; }
+  .more { text-align:center; padding:8px; }
+  .menu { position:absolute; z-index:50; background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 28px rgba(0,0,0,.18); padding:8px; min-width:230px; max-height:60vh; overflow:auto; }
+  .menu label { display:flex; gap:6px; align-items:center; padding:3px 4px; font-size:13px; cursor:pointer; border-radius:4px; } .menu label:hover { background:#f0f4f9; }
+  dialog { width:min(780px, 94vw); border:none; border-radius:10px; padding:0; box-shadow:0 12px 40px rgba(0,0,0,.3); }
+  dialog::backdrop { background:rgba(20,30,45,.45); }
+  .mhead { background:var(--head); color:#fff; padding:11px 18px; display:flex; justify-content:space-between; align-items:center; }
+  .mhead h3 { margin:0; font-size:16px; } .mhead button { background:transparent; border:1px solid #c9d6e6; color:#fff; padding:3px 10px; }
+  .mbody { padding:12px 20px 18px; max-height:75vh; overflow:auto; font-size:13.5px; }
+  .mbody dl { display:grid; grid-template-columns:170px 1fr; gap:5px 12px; margin:0; } .mbody dt { font-weight:700; } .mbody dd { margin:0; }
+  #toast { position:fixed; right:18px; bottom:18px; padding:9px 14px; border-radius:7px; font-size:13px; color:#fff; background:#1f3a5f; box-shadow:0 6px 20px rgba(0,0,0,.25); display:none; z-index:99; max-width:420px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Options Chains</h1>
+  <p>Every option contract for your tickers, with prices, volume, open interest, IV and greeks. Calls are shaded green, puts red (darker = in the money).</p>
+  <button class="small hbtn" id="helpBtn">? Help</button>
+  <a href="/" target="_blank">Stock Hub &#8599;</a>
+</header>
+<main>
+  <div class="cols2">
+    <section class="panel">
+      <div class="row"><h2>Run a new scan</h2><span class="status" id="runStatus"></span></div>
+      <div class="row">
+        <label class="f" style="flex:1">Tickers
+          <select id="src" style="margin-bottom:4px"></select>
+          <textarea id="syms" placeholder="NVDA, AAPL"></textarea></label>
+      </div>
+      <div class="row">
+        <label class="f">Expiring within<span class="row" style="gap:4px"><input id="horizon" type="number" value="8" min="1" step="1"><select id="unit"><option value="months">months</option><option value="days">days</option></select></span></label>
+        <label class="f">Skip first N days<input id="minDays" type="number" value="0" min="0"></label>
+        <label class="f">Calls / puts<select id="type"><option value="both">Both</option><option value="call">Calls only</option><option value="put">Puts only</option></select></label>
+        <label class="f">Strikes within % of price<input id="near" type="number" placeholder="all" min="1"></label>
+        <label class="f">Moneyness<select id="money"><option value="all">All</option><option value="itm">In the money</option><option value="atm">At the money</option><option value="otm">Out of the money</option></select></label>
+        <label class="f">Min open interest<input id="minOi" type="number" value="0" min="0"></label>
+        <label class="f">Min volume<input id="minVol" type="number" value="0" min="0"></label>
+      </div>
+      <div class="row">
+        <label class="c" title="Contracts and open interest only: much faster, no bid/ask, IV or greeks"><input type="checkbox" id="noQuotes"> Skip quotes &amp; greeks (faster)</label>
+        <label class="c" title="Real-time OPRA quotes need a paid Alpaca options data plan"><input type="checkbox" id="opra"> Real-time quotes (OPRA, paid plan)</label>
+        <span style="flex:1"></span>
+        <button id="run">Get option chains</button>
+        <button id="cancel" class="danger" hidden>Cancel</button>
+      </div>
+      <div id="log" class="joblog" hidden></div>
+    </section>
+    <section class="panel">
+      <div class="row"><h2>Open a saved scan</h2></div>
+      <div class="row">
+        <select id="files" style="flex:1;min-width:220px"></select>
+        <button id="open" class="secondary">Open</button>
+        <button id="refreshFiles" class="secondary small" title="Re-read the list">&#8635;</button>
+      </div>
+      <div class="row"><span class="status" id="fileInfo">Scans are saved in alpaca\options as opt_YYYY-MM-DD_HH-mm_TICKERS.json, newest first.</span></div>
+      <div class="row"><label class="c"><input type="checkbox" id="autoOpen" checked> Open the newest scan when this page loads</label></div>
+    </section>
+  </div>
+
+  <section class="panel" id="sumPanel" hidden>
+    <div class="cards" id="cards"></div>
+    <div class="bar" style="margin-top:10px"><h2 style="margin-right:8px">By expiration</h2><span class="note">Click a row to show only that expiration below; click again to show all.</span></div>
+    <div class="wrap" style="max-height:240px"><table id="sumTable"></table></div>
+  </section>
+
+  <section class="panel grow">
+    <div class="bar">
+      <h2 style="margin-right:6px">Contracts</h2>
+      <input type="search" id="q" placeholder="Search..." style="width:170px">
+      <div class="chips" id="chips">
+        <span class="chip c-call" data-f="call">Calls</span><span class="chip c-put" data-f="put">Puts</span>
+        <span class="chip" data-f="ITM">ITM</span><span class="chip" data-f="ATM">ATM</span><span class="chip" data-f="OTM">OTM</span>
+        <span class="chip" data-f="active" title="Only contracts that traded today">Traded today</span>
+      </div>
+      <select id="tickFilter"><option value="">All tickers</option></select>
+      <select id="expFilter"><option value="">All expirations</option></select>
+      <label class="c" title="Group contracts under a collapsible heading for each ticker, call/put and expiration date"><input type="checkbox" id="groupOn" checked> Group by date</label>
+      <button class="secondary small" id="expandAll" title="Open every date group">Expand all</button>
+      <button class="secondary small" id="collapseAll" title="Close every date group">Collapse all</button>
+      <button class="secondary small" id="colsBtn">Columns</button>
+      <button class="secondary small" id="filtBtn" title="Filter box under each column; number columns accept >5, <3">Filters</button>
+      <button class="secondary small" id="csvBtn">Export CSV</button>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="wrap"><table id="grid"><thead></thead><tbody><tr><td class="empty">Run a scan or open a saved one.</td></tr></tbody></table></div>
+    <div class="note" style="margin-top:6px">Green = calls, red = puts, darker shade = in the money. Double-click a row for details. Drag headings to move columns; your layout is remembered. Quotes on the free plan are about 15 minutes delayed.</div>
+  </section>
+</main>
+
+<dialog id="dlg"><div class="mhead"><h3 id="dTitle"></h3><button id="dClose">Close &#10005;</button></div><div class="mbody" id="dBody"></div></dialog>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const PREF = "opt:";
+const PAGE = 500;
+function toast(m, ok = true) { const t = $("toast"); t.textContent = m; t.style.background = ok ? "#1f3a5f" : "#b42318"; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", ok ? 2600 : 6000); }
+function modal(title, html) { $("dTitle").textContent = title; $("dBody").innerHTML = html; $("dlg").showModal(); }
+$("dClose").onclick = () => $("dlg").close();
+$("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
+const TICKER_RE = /^[A-Z][A-Z0-9.\-]{0,9}$/;
+const parseTickers = t => [...new Set(String(t || "").toUpperCase().split(/[\s,;"'\[\]]+/).filter(x => TICKER_RE.test(x)))];
+const n2 = (v, d = 2) => v === null || v === undefined || isNaN(v) ? "" : Number(v).toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d});
+const int = v => v === null || v === undefined ? "" : Number(v).toLocaleString();
+const sortDate = s => { const m = /^(\d{2})-(\d{2})-(\d{4})(?:\s+(\d{2}):(\d{2}))?/.exec(s || ""); return m ? Number(m[3] + m[1] + m[2] + (m[4] || "00") + (m[5] || "00")) : null; };
+
+async function api(path, body) {
+  let res;
+  try { res = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}); }
+  catch (e) { throw new Error("Can't reach Stock Hub. Is stock_hub.py running?"); }
+  let d = {}; try { d = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error(d.error || "server error " + res.status);
+  return d;
+}
+
+// ---------------- data ----------------
+let rows = [], summary = [], fileName = "", pickTick = "", pickExp = "";
+function setData(r, s, name) {
+  rows = (Array.isArray(r) ? r : []).filter(x => x && typeof x === "object");
+  summary = Array.isArray(s) ? s : [];
+  fileName = name || ""; pickTick = ""; pickExp = ""; Table.open = new Set();
+  const ts = [...new Set(rows.map(x => x.underlying))].sort();
+  $("tickFilter").innerHTML = `<option value="">All tickers (${ts.length})</option>` + ts.map(t => `<option>${esc(t)}</option>`).join("");
+  fillExp();
+  $("fileInfo").className = "status";
+  $("fileInfo").textContent = name ? `Showing ${name} · ${rows.length.toLocaleString()} contracts` : "";
+  renderSummary(); Table.shown = PAGE; Table.render();
+}
+function fillExp() {
+  const ex = [...new Set(rows.filter(r => !pickTick || r.underlying === pickTick).map(x => x.expiration))].sort((a, b) => sortDate(a) - sortDate(b));
+  $("expFilter").innerHTML = `<option value="">All expirations (${ex.length})</option>` + ex.map(e => `<option>${esc(e)}</option>`).join("");
+  $("expFilter").value = pickExp;
+}
+
+// ---------------- summary ----------------
+function renderSummary() {
+  $("sumPanel").hidden = !rows.length && !summary.length;
+  const view = rows.filter(r => !pickTick || r.underlying === pickTick);
+  const calls = view.filter(r => r.type === "call"), puts = view.filter(r => r.type === "put");
+  const sum = (a, k) => a.reduce((s, r) => s + (r[k] || 0), 0);
+  const cv = sum(calls, "volume"), pv = sum(puts, "volume"), coi = sum(calls, "open_interest"), poi = sum(puts, "open_interest");
+  const prices = [...new Set(view.map(r => r.underlying))].map(t => `${t} $${(view.find(r => r.underlying === t) || {}).underlying_price ?? "?"}`);
+  const top = view.reduce((a, r) => (r.volume || 0) > (a ? a.volume || 0 : -1) ? r : a, null);
+  const card = (k, v, c, s) => `<div class="card"><div class="k">${k}</div><div class="v ${c || ""}">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
+  $("cards").innerHTML = [
+    card("Contracts", int(view.length), "", prices.slice(0, 3).join(" · ") + (prices.length > 3 ? " ..." : "")),
+    card("Calls", int(calls.length), "pos", `volume ${int(cv)} · OI ${int(coi)}`),
+    card("Puts", int(puts.length), "neg", `volume ${int(pv)} · OI ${int(poi)}`),
+    card("Put/call volume", cv ? (pv / cv).toFixed(2) : "–", cv && pv / cv > 1 ? "neg" : "pos", "above 1 = more puts traded"),
+    card("Put/call open interest", coi ? (poi / coi).toFixed(2) : "–", coi && poi / coi > 1 ? "neg" : "pos", "above 1 = more puts held"),
+    card("Most active", top && top.volume ? esc(top.underlying + " " + top.expiration.slice(0, 5) + " " + top.strike + (top.type === "call" ? "C" : "P")) : "–", top && top.type === "put" ? "neg" : "pos", top && top.volume ? int(top.volume) + " contracts today" : ""),
+  ].join("");
+  const s = summary.filter(x => !pickTick || x.underlying === pickTick).slice().sort((a, b) => a.underlying.localeCompare(b.underlying) || sortDate(a.expiration) - sortDate(b.expiration));
+  const ratio = v => v === null || v === undefined ? "" : `<span class="${v > 1 ? "neg" : "pos"}">${n2(v)}</span>`;
+  $("sumTable").innerHTML = `<thead><tr><th>Ticker</th><th>Expires</th><th class="num">Days</th><th class="num">Calls</th><th class="num">Puts</th><th class="num">Call vol</th><th class="num">Put vol</th><th class="num">P/C vol</th>
+    <th class="num">Call OI</th><th class="num">Put OI</th><th class="num">P/C OI</th><th class="num">ATM IV %</th><th class="num">Expected move</th><th class="num">Max pain</th></tr></thead><tbody>` +
+    (s.map(x => `<tr data-t="${esc(x.underlying)}" data-e="${esc(x.expiration)}" class="${pickExp === x.expiration && (!pickTick || pickTick === x.underlying) ? "sel" : ""}" style="cursor:pointer">
+      <td><b>${esc(x.underlying)}</b></td><td>${esc(x.expiration)}</td><td class="num">${x.days_to_exp}</td><td class="num">${int(x.calls)}</td><td class="num">${int(x.puts)}</td>
+      <td class="num">${int(x.call_volume)}</td><td class="num">${int(x.put_volume)}</td><td class="num">${ratio(x.put_call_volume_ratio)}</td>
+      <td class="num">${int(x.call_open_interest)}</td><td class="num">${int(x.put_open_interest)}</td><td class="num">${ratio(x.put_call_oi_ratio)}</td>
+      <td class="num">${x.atm_iv ?? ""}</td><td class="num">${x.expected_move ? "±$" + n2(x.expected_move) + ` <span class="note">(${x.expected_move_pct}%)</span>` : ""}</td>
+      <td class="num">${x.max_pain ? "$" + n2(x.max_pain) + ` <span class="note">(${x.max_pain_pct > 0 ? "+" : ""}${x.max_pain_pct}%)</span>` : ""}</td></tr>`).join("")
+     || `<tr><td colspan="14" class="empty">No summary in this file.</td></tr>`) + "</tbody>";
+}
+$("sumTable").addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-e]"); if (!tr) return;
+  if (pickExp === tr.dataset.e && pickTick === tr.dataset.t) { pickExp = ""; }
+  else { pickExp = tr.dataset.e; pickTick = tr.dataset.t; $("tickFilter").value = pickTick;
+         ["call", "put"].forEach(t => Table.open.add(`${pickTick}|${pickExp}|${t}`)); }
+  fillExp(); renderSummary(); Table.shown = PAGE; Table.renderBody();
+});
+$("tickFilter").onchange = () => { pickTick = $("tickFilter").value; pickExp = ""; fillExp(); renderSummary(); Table.shown = PAGE; Table.renderBody(); };
+$("expFilter").onchange = () => { pickExp = $("expFilter").value; renderSummary(); Table.shown = PAGE; Table.renderBody(); };
+
+// ---------------- contracts table ----------------
+const COLS = [
+  {key: "underlying", label: "Ticker"},
+  {key: "type", label: "Type"},
+  {key: "expiration", label: "Expires", type: "date"},
+  {key: "days_to_exp", label: "Days", type: "num", dec: 0},
+  {key: "strike", label: "Strike", type: "num", money: true},
+  {key: "moneyness", label: "Money"},
+  {key: "pct_from_price", label: "% from price", type: "num", pct: true},
+  {key: "bid", label: "Bid", type: "num", money: true},
+  {key: "ask", label: "Ask", type: "num", money: true},
+  {key: "mid", label: "Mid", type: "num", money: true},
+  {key: "last", label: "Last", type: "num", money: true},
+  {key: "day_change_pct", label: "Day chg %", type: "num", pct: true},
+  {key: "volume", label: "Volume", type: "num", dec: 0},
+  {key: "open_interest", label: "Open int", type: "num", dec: 0},
+  {key: "vol_oi_ratio", label: "Vol/OI", type: "num"},
+  {key: "implied_volatility", label: "IV %", type: "num", dec: 1},
+  {key: "delta", label: "Delta", type: "num", dec: 3},
+  {key: "gamma", label: "Gamma", type: "num", dec: 3},
+  {key: "theta", label: "Theta", type: "num", dec: 3},
+  {key: "vega", label: "Vega", type: "num", dec: 3},
+  {key: "rho", label: "Rho", type: "num", dec: 3, hidden: true},
+  {key: "breakeven", label: "Breakeven", type: "num", money: true},
+  {key: "breakeven_pct", label: "Breakeven %", type: "num", pct: true},
+  {key: "intrinsic", label: "Intrinsic", type: "num", money: true},
+  {key: "extrinsic", label: "Time value", type: "num", money: true},
+  {key: "spread_pct", label: "Spread %", type: "num", dec: 1},
+  {key: "cost_per_contract", label: "Cost / contract", type: "num", money: true},
+  {key: "underlying_price", label: "Stock price", type: "num", money: true},
+  {key: "symbol", label: "Contract"},
+  {key: "last_trade_time", label: "Last trade", type: "date", hidden: true},
+  {key: "quote_time", label: "Quote time", type: "date", hidden: true},
+  {key: "bid_size", label: "Bid size", type: "num", dec: 0, hidden: true},
+  {key: "ask_size", label: "Ask size", type: "num", dec: 0, hidden: true},
+  {key: "prev_close", label: "Prev close", type: "num", money: true, hidden: true},
+  {key: "oi_date", label: "OI date", type: "date", hidden: true},
+  {key: "style", label: "Style", hidden: true},
+];
+const Table = {
+  prefs: store.get(PREF + "layout", null), open: new Set(), grouped: store.get(PREF + "grouped", true), q: "", chips: new Set(store.get(PREF + "chips", [])), filters: {}, filtersOn: false, shown: PAGE,
+  cols() {
+    const p = this.prefs || {}, order = p.order || COLS.map(c => c.key), hidden = p.hidden || COLS.filter(c => c.hidden).map(c => c.key);
+    return order.map(k => COLS.find(c => c.key === k)).filter(Boolean).concat(COLS.filter(c => !order.includes(c.key))).filter(c => !hidden.includes(c.key));
+  },
+  save() { store.set(PREF + "layout", this.prefs); },
+  get sort() { return (this.prefs && this.prefs.sort) || null; },
+  text(r, c) {
+    const v = r[c.key];
+    if (v === null || v === undefined || v === "") return "";
+    if (c.type === "num") { if (c.pct) return (v > 0 ? "+" : "") + n2(v) + "%"; if (c.money) return "$" + n2(v); return n2(v, c.dec ?? 2); }
+    if (c.key === "type") return v === "call" ? "Call" : "Put";
+    return String(v);
+  },
+  sortVal(r, c) {
+    const v = r[c.key];
+    if (v === null || v === undefined || v === "") return null;
+    if (c.type === "date") return sortDate(v);
+    return typeof v === "number" ? v : String(v).toLowerCase();
+  },
+  view() {
+    const cs = this.cols(), q = this.q, ch = this.chips;
+    const types = ["call", "put"].filter(k => ch.has(k)), mons = ["ITM", "ATM", "OTM"].filter(k => ch.has(k));
+    let v = rows.filter(r => (!pickTick || r.underlying === pickTick) && (!pickExp || r.expiration === pickExp) &&
+      (!types.length || types.includes(r.type)) && (!mons.length || mons.includes(r.moneyness)) && (!ch.has("active") || (r.volume || 0) > 0));
+    if (q) v = v.filter(r => cs.some(c => this.text(r, c).toLowerCase().includes(q)));
+    if (this.filtersOn) for (const [k, fv] of Object.entries(this.filters)) {
+      const t = fv.trim(); if (!t) continue;
+      const c = COLS.find(x => x.key === k), m = /^(>=|<=|>|<|=)\s*(-?[\d.]+)$/.exec(t);
+      v = v.filter(r => {
+        if (m && typeof r[k] === "number") { const n = parseFloat(m[2]), x = r[k]; return m[1] === ">" ? x > n : m[1] === "<" ? x < n : m[1] === ">=" ? x >= n : m[1] === "<=" ? x <= n : x === n; }
+        return this.text(r, c).toLowerCase().includes(t.toLowerCase());
+      });
+    }
+    const s = this.sort;
+    if (s) { const c = COLS.find(x => x.key === s.key); if (c) v = v.map(r => [this.sortVal(r, c), r]).sort((a, b) => {
+      if (a[0] === null && b[0] === null) return 0; if (a[0] === null) return 1; if (b[0] === null) return -1;
+      return (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0) * s.dir; }).map(x => x[1]); }
+    else v = v.slice().sort((a, b) => a.underlying.localeCompare(b.underlying) || sortDate(a.expiration) - sortDate(b.expiration) || (a.strike - b.strike) || a.type.localeCompare(b.type));
+    return v;
+  },
+  hl(t) { t = String(t); const q = this.q; if (!q) return esc(t); const i = t.toLowerCase().indexOf(q);
+    return i < 0 ? esc(t) : esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + q.length)) + "</mark>" + esc(t.slice(i + q.length)); },
+  cell(r, c) {
+    const t = this.text(r, c); let h = this.hl(t), cls = c.type === "num" ? "num" : "";
+    if (c.key === "type") h = `<span class="pill p-${r.type}">${h}</span>`;
+    if (c.key === "moneyness" && t) h = `<span class="pill p-${esc(t)}">${h}</span>`;
+    if (c.pct && typeof r[c.key] === "number" && c.key !== "pct_from_price" && c.key !== "breakeven_pct") cls += r[c.key] > 0 ? " pos" : r[c.key] < 0 ? " neg" : "";
+    if (c.key === "underlying") h = `<b>${h}</b>`;
+    if (c.key === "vol_oi_ratio" && r.vol_oi_ratio >= 1) h = `<b title="Volume above open interest: unusual new activity">${h}</b>`;
+    return `<td class="${cls}">${h}</td>`;
+  },
+  render() {
+    const cs = this.cols(), s = this.sort, thead = $("grid").querySelector("thead");
+    thead.innerHTML = `<tr class="heads">` + cs.map(c => `<th draggable="true" data-key="${c.key}" class="${c.type === "num" ? "num " : ""}${s && s.key === c.key ? "sorted" : ""}" title="Click to sort, drag to move">${esc(c.label)}<span class="arrow">${s && s.key === c.key ? (s.dir > 0 ? "&#9650;" : "&#9660;") : "&#8693;"}</span></th>`).join("") + "</tr>" +
+      (this.filtersOn ? `<tr class="filters">` + cs.map(c => `<th><input data-f="${c.key}" value="${esc(this.filters[c.key] || "")}" placeholder="${c.type === "num" ? ">0" : "filter"}"></th>`).join("") + "</tr>" : "");
+    $("filtBtn").textContent = this.filtersOn ? "Filters ✓" : "Filters";
+    this.renderBody();
+  },
+  groupKey(r) { return `${r.underlying}|${r.expiration}|${r.type}`; },
+  groups(v) {               // one group per ticker + expiration + call/put, ordered by ticker, date, calls first
+    const m = new Map();
+    for (const r of v) { const k = this.groupKey(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+    return [...m.entries()].sort((a, b) => { const x = a[1][0], y = b[1][0];
+      return x.underlying.localeCompare(y.underlying) || sortDate(x.expiration) - sortDate(y.expiration) || x.type.localeCompare(y.type); });
+  },
+  renderGrouped(cs, v) {
+    const out = [], shown = []; const fmt = n => (n || 0).toLocaleString();
+    for (const [k, list] of this.groups(v)) {
+      const r0 = list[0], open = this.open.has(k);
+      const vol = list.reduce((s, r) => s + (r.volume || 0), 0), oi = list.reduce((s, r) => s + (r.open_interest || 0), 0);
+      const itm = list.filter(r => r.moneyness === "ITM").length, active = list.reduce((a, r) => (r.volume || 0) > (a ? a.volume || 0 : -1) ? r : a, null);
+      out.push(`<tr class="grp ${r0.type}${open ? " open" : ""}" data-g="${esc(k)}"><td colspan="${cs.length}"><span class="caret">&#9654;</span>
+        <b>${esc(r0.underlying)}</b> &nbsp;<span class="pill p-${r0.type}">${r0.type === "call" ? "Calls" : "Puts"}</span> &nbsp;${esc(r0.expiration)}
+        <span class="gstats">${r0.days_to_exp} days · <b>${list.length}</b> contracts (${itm} ITM) · volume <b>${fmt(vol)}</b> · open interest <b>${fmt(oi)}</b>${active && active.volume ? ` · most active $${n2(active.strike)}` : ""}</span></td></tr>`);
+      if (open) for (const r of list) { out.push(`<tr data-i="${shown.length}" class="${r.type}${r.moneyness === "ITM" ? " itm" : ""}">` + cs.map(c => this.cell(r, c)).join("") + "</tr>"); shown.push(r); }
+    }
+    this.last = shown;
+    return out.join("");
+  },
+  renderBody() {
+    const cs = this.cols(), v = this.view(); this.last = v;
+    const part = v.slice(0, this.shown);
+    $("expandAll").disabled = $("collapseAll").disabled = !this.grouped;
+    $("grid").querySelector("tbody").innerHTML = !rows.length ? `<tr><td class="empty" colspan="${cs.length}">Run a scan or open a saved one.</td></tr>`
+      : !v.length ? `<tr><td class="empty" colspan="${cs.length}">No contracts match.</td></tr>`
+      : this.grouped ? this.renderGrouped(cs, v)
+      : part.map((r, i) => `<tr data-i="${i}" class="${r.type}${r.moneyness === "ITM" ? " itm" : ""}">` + cs.map(c => this.cell(r, c)).join("") + "</tr>").join("") +
+        (v.length > this.shown ? `<tr><td colspan="${cs.length}" class="more"><button class="secondary small" id="moreBtn">Show ${Math.min(PAGE, v.length - this.shown)} more (${(v.length - this.shown).toLocaleString()} not shown)</button></td></tr>` : "");
+    const c = v.filter(r => r.type === "call").length, g = this.grouped && v.length ? this.groups(v).length : 0;
+    $("count").textContent = rows.length ? `${v.length.toLocaleString()} of ${rows.length.toLocaleString()} contracts · ${c.toLocaleString()} calls · ${(v.length - c).toLocaleString()} puts` +
+      (g ? ` · ${g} date groups, ${[...this.open].filter(k => v.some(r => this.groupKey(r) === k)).length} open` : "") : "";
+  },
+};
+const thead = $("grid").querySelector("thead"), tbody = $("grid").querySelector("tbody");
+let dragKey = null;
+thead.addEventListener("click", e => {
+  const th = e.target.closest("tr.heads th"); if (!th || dragKey) return;
+  const k = th.dataset.key, c = COLS.find(x => x.key === k), s = Table.sort;
+  Table.prefs = Object.assign({}, Table.prefs, {sort: s && s.key === k ? (s.dir === (c.type === "num" ? -1 : 1) ? {key: k, dir: -s.dir} : null) : {key: k, dir: c.type === "num" ? -1 : 1}});
+  Table.save(); Table.render();
+});
+thead.addEventListener("dragstart", e => { const th = e.target.closest("th[data-key]"); if (th) { dragKey = th.dataset.key; e.dataTransfer.setData("text/plain", dragKey); } });
+thead.addEventListener("dragover", e => { const th = e.target.closest("tr.heads th"); if (!th || !dragKey) return; e.preventDefault(); thead.querySelectorAll(".drag-over").forEach(x => x.classList.remove("drag-over")); th.classList.add("drag-over"); });
+thead.addEventListener("drop", e => {
+  e.preventDefault(); const th = e.target.closest("tr.heads th"), from = dragKey; setTimeout(() => dragKey = null, 0);
+  if (!th || !from || th.dataset.key === from) return Table.render();
+  const p = Table.prefs || {}, order = (p.order || COLS.map(c => c.key)).slice(); COLS.forEach(c => { if (!order.includes(c.key)) order.push(c.key); });
+  order.splice(order.indexOf(from), 1); order.splice(order.indexOf(th.dataset.key), 0, from);
+  Table.prefs = Object.assign({}, p, {order}); Table.save(); Table.render();
+});
+thead.addEventListener("dragend", () => { setTimeout(() => dragKey = null, 0); thead.querySelectorAll(".drag-over").forEach(x => x.classList.remove("drag-over")); });
+thead.addEventListener("input", e => { const f = e.target.dataset.f; if (f) { Table.filters[f] = e.target.value; Table.shown = PAGE; Table.renderBody(); } });
+tbody.addEventListener("click", e => {
+  if (e.target.id === "moreBtn") { Table.shown += PAGE; Table.renderBody(); return; }
+  const g = e.target.closest("tr.grp"); if (!g) return;
+  const k = g.dataset.g; Table.open.has(k) ? Table.open.delete(k) : Table.open.add(k); Table.renderBody();
+});
+$("expandAll").onclick = () => { Table.groups(Table.view()).forEach(([k]) => Table.open.add(k)); Table.renderBody(); };
+$("collapseAll").onclick = () => { Table.open.clear(); Table.renderBody(); };
+$("groupOn").checked = Table.grouped;
+$("groupOn").onchange = () => { Table.grouped = $("groupOn").checked; store.set(PREF + "grouped", Table.grouped); Table.shown = PAGE; Table.renderBody(); };
+tbody.addEventListener("dblclick", e => {
+  const tr = e.target.closest("tr[data-i]"); if (!tr) return;
+  const r = Table.last[+tr.dataset.i]; if (!r) return;
+  const f = (k, v) => v === null || v === undefined || v === "" ? "" : `<dt>${k}</dt><dd>${v}</dd>`;
+  modal(`${r.underlying} ${r.expiration} $${r.strike} ${r.type === "call" ? "Call" : "Put"}`, `<dl>
+    ${f("Contract", esc(r.symbol))}${f("Stock price", "$" + n2(r.underlying_price))}${f("Moneyness", `${esc(r.moneyness)} (strike ${r.pct_from_price > 0 ? "+" : ""}${n2(r.pct_from_price)}% from price)`)}
+    ${f("Days to expiration", r.days_to_exp)}${f("Bid / ask", `$${n2(r.bid)} × ${r.bid_size ?? "?"} / $${n2(r.ask)} × ${r.ask_size ?? "?"} (spread ${r.spread_pct ?? "?"}%)`)}
+    ${f("Mid / last", `$${n2(r.mid)} / $${n2(r.last)}${r.last_trade_time ? " at " + esc(r.last_trade_time) : ""}`)}${f("Cost of 1 contract", r.cost_per_contract ? "$" + n2(r.cost_per_contract) + " (100 shares)" : "")}
+    ${f("Breakeven at expiration", r.breakeven ? `$${n2(r.breakeven)} (${r.breakeven_pct > 0 ? "+" : ""}${n2(r.breakeven_pct)}% from today's price)` : "")}
+    ${f("Intrinsic / time value", `$${n2(r.intrinsic)} / $${n2(r.extrinsic)}`)}${f("Volume / open interest", `${int(r.volume)} / ${int(r.open_interest)}${r.vol_oi_ratio ? " (ratio " + r.vol_oi_ratio + ")" : ""}`)}
+    ${f("Implied volatility", r.implied_volatility !== null && r.implied_volatility !== undefined ? r.implied_volatility + "%" : "")}
+    ${f("Greeks", `delta ${r.delta ?? "–"} · gamma ${r.gamma ?? "–"} · theta ${r.theta ?? "–"} · vega ${r.vega ?? "–"} · rho ${r.rho ?? "–"}`)}
+    ${f("Quote time", esc(r.quote_time || ""))}${f("Open interest as of", esc(r.oi_date || ""))}</dl>
+    <p class="note">Delta ≈ how much the option moves per $1 in the stock (and a rough chance of finishing in the money). Theta = value lost per day. Vega = change per 1 point of IV.</p>`);
+});
+$("q").oninput = () => { Table.q = $("q").value.trim().toLowerCase(); Table.shown = PAGE; Table.renderBody(); };
+for (const c of document.querySelectorAll("#chips .chip")) {
+  if (Table.chips.has(c.dataset.f)) c.classList.add("on");
+  c.onclick = () => { const k = c.dataset.f; Table.chips.has(k) ? Table.chips.delete(k) : Table.chips.add(k); c.classList.toggle("on"); store.set(PREF + "chips", [...Table.chips]); Table.shown = PAGE; Table.renderBody(); };
+}
+$("filtBtn").onclick = () => { Table.filtersOn = !Table.filtersOn; if (!Table.filtersOn) Table.filters = {}; Table.render(); };
+$("colsBtn").onclick = e => {
+  closeMenu(); const m = document.createElement("div"); m.className = "menu"; m.id = "menu";
+  const vis = new Set(Table.cols().map(c => c.key));
+  m.innerHTML = `<div class="note" style="margin-bottom:4px">Show or hide columns</div>` + COLS.map(c => `<label><input type="checkbox" data-k="${c.key}" ${vis.has(c.key) ? "checked" : ""}> ${esc(c.label)}</label>`).join("") +
+    `<div style="margin-top:6px"><button class="danger small" id="layoutReset">Reset layout</button></div>`;
+  document.body.appendChild(m); const r = e.target.getBoundingClientRect(); m.style.left = Math.min(r.left, innerWidth - 260) + "px"; m.style.top = (r.bottom + 4) + "px";
+  m.addEventListener("change", ev => {
+    const k = ev.target.dataset.k, p = Table.prefs || {}, hidden = new Set(p.hidden || COLS.filter(c => c.hidden).map(c => c.key));
+    ev.target.checked ? hidden.delete(k) : hidden.add(k); Table.prefs = Object.assign({}, p, {hidden: [...hidden]}); Table.save(); Table.render();
+  });
+  $("layoutReset").onclick = () => { Table.prefs = null; localStorage.removeItem(PREF + "layout"); closeMenu(); Table.render(); toast("Layout reset"); };
+};
+function closeMenu() { const m = $("menu"); if (m) m.remove(); }
+document.addEventListener("mousedown", e => { const m = $("menu"); if (m && !m.contains(e.target) && e.target !== $("colsBtn")) closeMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+$("csvBtn").onclick = () => {
+  const cs = Table.cols(), q = s => /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  const lines = [cs.map(c => q(c.label)).join(","), ...Table.view().map(r => cs.map(c => q(c.type === "num" ? (r[c.key] ?? "").toString() : Table.text(r, c))).join(","))];
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], {type: "text/csv"}));
+  a.download = (fileName.split("/").pop().replace(/\.json$/, "") || "options") + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// ---------------- saved scans ----------------
+let files = [];
+async function listFiles() {
+  try {
+    files = (await api("/api/files")).files.filter(f => /(^|\/)opt_.*\.json$/i.test(f.name) && !/_summary\.json$/i.test(f.name))
+      .sort((a, b) => b.name.split("/").pop().localeCompare(a.name.split("/").pop()));
+  } catch (e) { files = []; $("fileInfo").className = "status error"; $("fileInfo").textContent = e.message; }
+  const cur = $("files").value;
+  $("files").innerHTML = files.length ? files.map(f => `<option value="${esc(f.name)}">${esc(prettyName(f.name))} · ${(f.bytes / 1024).toFixed(0)} KB</option>`).join("") : `<option value="">No saved option scans yet</option>`;
+  if (cur && files.some(f => f.name === cur)) $("files").value = cur;
+}
+function prettyName(n) {
+  const m = /^(?:options\/)?opt_(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})_?(.*)\.json$/i.exec(n);
+  return m ? `${m[2]}-${m[3]}-${m[1]} ${m[4]}:${m[5]} · ${m[6].replace(/-/g, ", ") || "?"}` : n;
+}
+async function openFile(name) {
+  if (!name) return;
+  $("fileInfo").className = "status"; $("fileInfo").innerHTML = `<span class="spinner"></span>Opening ${esc(name)}...`;
+  try {
+    const r = await fetch("/api/file?name=" + encodeURIComponent(name)); if (!r.ok) throw new Error((await r.json()).error);
+    const data = await r.json();
+    let sum = [];
+    const sr = await fetch("/api/file?name=" + encodeURIComponent(name.replace(/\.json$/i, "_summary.json")));
+    if (sr.ok) sum = await sr.json();
+    $("files").value = name; setData(data, sum, name);
+  } catch (e) { $("fileInfo").className = "status error"; $("fileInfo").textContent = `Could not open ${name}: ${e.message}`; }
+}
+$("open").onclick = () => openFile($("files").value);
+$("refreshFiles").onclick = listFiles;
+$("autoOpen").checked = store.get(PREF + "autoOpen", true);
+$("autoOpen").onchange = () => store.set(PREF + "autoOpen", $("autoOpen").checked);
+
+// ---------------- running a scan ----------------
+async function fillSources() {
+  const wl = store.get("hub:watchlists", {});
+  let tf = []; try { tf = (await api("/api/tickfiles")).files; } catch (e) {}
+  $("src").innerHTML = `<option value="">Fill from a Stock Hub watchlist or tick_ file...</option>` +
+    (Object.keys(wl).length ? `<optgroup label="Watchlists">` + Object.keys(wl).sort().map(n => `<option value="wl:${esc(n)}">${esc(n)} (${wl[n].length})</option>`).join("") + "</optgroup>" : "") +
+    (tf.length ? `<optgroup label="tick_ files">` + tf.map(n => `<option value="tf:${esc(n)}">${esc(n)}</option>`).join("") + "</optgroup>" : "");
+}
+$("src").onchange = async () => {
+  const v = $("src").value; $("src").value = ""; if (!v) return;
+  try {
+    if (v.startsWith("wl:")) $("syms").value = (store.get("hub:watchlists", {})[v.slice(3)] || []).join(", ");
+    else $("syms").value = (await api("/api/tickfile?name=" + encodeURIComponent(v.slice(3)))).tickers.join(", ");
+  } catch (e) { toast(e.message, false); }
+};
+function setRun(msg, err) { $("runStatus").className = "status" + (err ? " error" : ""); $("runStatus").innerHTML = msg; }
+const FORM = ["syms", "horizon", "unit", "minDays", "type", "near", "money", "minOi", "minVol", "noQuotes", "opra"];
+function saveForm() { store.set(PREF + "form", Object.fromEntries(FORM.map(id => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value]))); }
+function loadForm() { const f = store.get(PREF + "form", null); if (f) FORM.forEach(id => { if (id in f) { if ($(id).type === "checkbox") $(id).checked = !!f[id]; else $(id).value = f[id]; } }); }
+$("run").onclick = async () => {
+  const syms = parseTickers($("syms").value); if (!syms.length) return toast("Enter at least one ticker", false);
+  if (syms.length > 100) return toast("At most 100 tickers at a time", false);
+  saveForm();
+  const p = {symbols: syms, type: $("type").value, moneyness: $("money").value, near: $("near").value, min_oi: $("minOi").value,
+             min_volume: $("minVol").value, min_days: $("minDays").value, no_quotes: $("noQuotes").checked, feed: $("opra").checked ? "opra" : "indicative"};
+  if ($("unit").value === "days") p.days = $("horizon").value; else p.months = $("horizon").value;
+  $("run").disabled = true; $("log").hidden = false; $("log").textContent = ""; setRun(`<span class="spinner"></span>Starting...`);
+  let job;
+  try {
+    job = await api("/api/job", {tool: "options", params: p});
+    $("cancel").hidden = false; $("cancel").onclick = () => api(`/api/job/${job.id}/cancel`, {}).catch(() => {});
+    while (job.status === "running") {
+      await new Promise(r => setTimeout(r, 800));
+      job = await api(`/api/job/${job.id}`);
+      setRun(`<span class="spinner"></span>${esc((job.log[job.log.length - 1] || "working...").trim())} · ${Math.round(job.elapsed)}s`);
+      $("log").textContent = job.log.join("\n"); $("log").scrollTop = $("log").scrollHeight;
+    }
+    if (job.status === "cancelled") throw new Error("Cancelled.");
+    if (job.status === "error") throw new Error(job.error || "the scan failed");
+    const res = job.result;
+    setRun(`Done in ${Math.round(job.elapsed)}s · ${res.rows.length.toLocaleString()} contracts · saved as ${esc(res.file)}`);
+    $("log").hidden = true;
+    await listFiles(); setData(res.rows, res.summary, res.file); $("files").value = res.file;
+  } catch (e) { setRun(esc(e.message), true); }
+  finally { $("run").disabled = false; $("cancel").hidden = true; }
+};
+
+$("helpBtn").onclick = () => modal("How to use the Options Chains page", `<dl>
+  <dt>Run a new scan</dt><dd>Enter tickers (or fill from a watchlist / tick_ file), choose how far out to look (default 8 months), calls, puts or both, and optional filters. Each scan is saved in <b>alpaca\\options</b> as opt_YYYY-MM-DD_HH-mm_TICKERS.json plus a _summary.json.</dd>
+  <dt>Open a saved scan</dt><dd>Pick one (newest first, shown as date · tickers) and press Open.</dd>
+  <dt>Colors</dt><dd>Green rows are calls, red rows are puts; a darker shade means the option is in the money (ITM).</dd>
+  <dt>Moneyness</dt><dd>ITM = has value if it expired now (call strike below price, put strike above). ATM = strike within 1% of the price. OTM = no value yet.</dd>
+  <dt>By expiration</dt><dd>Totals for each expiration date. Click a row to show only those contracts.</dd>
+  <dt>P/C ratio</dt><dd>Put/call ratio of volume or open interest. Above 1 means more puts (more hedging or bearish bets); below 1 more calls.</dd>
+  <dt>ATM IV</dt><dd>Implied volatility of the at-the-money options: how much movement the market is pricing in (yearly %).</dd>
+  <dt>Expected move</dt><dd>Price of the at-the-money call + put (straddle): roughly how far the market expects the stock to move by that date, up or down.</dd>
+  <dt>Max pain</dt><dd>The price at which option holders would lose the most at expiration. Some traders watch it near expiration.</dd>
+  <dt>Vol/OI</dt><dd>Today's volume divided by open interest. 1 or more (bold) can mean unusual new positions.</dd>
+  <dt>Breakeven</dt><dd>Stock price needed at expiration to break even if you bought at the mid price.</dd>
+  <dt>Greeks</dt><dd>Delta: option move per $1 stock move (also a rough chance of finishing ITM). Theta: value lost per day. Vega: change per 1 point of IV. Gamma: how fast delta changes.</dd>
+  <dt>Date groups</dt><dd>Contracts are grouped under a heading for each ticker, calls or puts, and expiration date, showing the count, volume and open interest. Click a heading to open or close it; Expand all / Collapse all do every group at once. Untick "Group by date" for one flat list.</dd>
+  <dt>Table</dt><dd>Click headings to sort (third click restores the normal order), drag them to move, Columns to show/hide, Filters for a box under each column, Export CSV for Excel, double-click a row for details. Your layout is remembered.</dd></dl>
+  <p class="note">Free-plan quotes are about 15 minutes delayed. Read-only: this page never places orders. Not financial advice.</p>`);
+
+(async () => {
+  loadForm(); Table.render(); fillSources(); await listFiles();
+  if ($("autoOpen").checked && files.length) openFile(files[0].name);
+})();
+</script>
+</body>
+</html>

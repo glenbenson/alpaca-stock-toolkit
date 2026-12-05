@@ -1,0 +1,41 @@
+Edgar SB Scan info
+
+
+setx SEC_USER_AGENT "Your Name glen@glenbenson.com" 
+
+I built insider_scan.py in your alpaca folder. The connection I used to test it can't reach sec.gov, so I tested it with made-up filings instead. Your first real run will be its first contact with the SEC.
+
+One-time setup: the SEC requires your name and email in every request. Run this, then open a new PowerShell window:
+
+powershell
+setx SEC_USER_AGENT "Your Name you@example.com"
+
+Running it:
+
+powershell
+python insider_scan.py -o insiders                    # last 7 days, buys + sells, saved to insiders.json
+python insider_scan.py --codes P --min-value 100000   # only buys of $100k or more
+python insider_scan.py --no-plan                      # leave out 10b5-1 planned trades
+python insider_scan.py --ticker NVDA AAPL             # only these companies
+python insider_scan.py --codes ALL                    # every transaction type
+
+What it does:
+
+Reads the SEC's daily filing index for each weekday in the window and skips weekends and holidays. Each Form 4 is listed twice in that index, under the company and under the insider, so it removes the duplicates.
+Downloads each Form 4 and keeps the trades that happened within the last --days days. It goes by trade date, not filing date.
+Saves the result as a JSON array, one trade per line, sorted by dollar value. Each line has ticker, company, insider, role, code, buy or sell, shares, price, value, shares owned after the trade, direct or indirect ownership, 10b5-1 flag, and a link to the filing.
+Stays under the SEC's 10-requests-per-second limit, and backs off and retries if the SEC pushes back.
+Caches parsed filings in a .insider_cache folder. The first run takes several minutes for a week of filings, but each daily run after that only downloads the new ones. Entries older than 30 days are deleted automatically.
+
+What the tests covered: the duplicate removal, the date window, the code filter, the 10b5-1 flag, the minimum value, the cache, and the missing-email error. Testing also caught a bug that listed every trade twice, which I fixed. Progress messages go to stderr, so a redirected or saved file stays valid JSON.
+
+Run it in the morning, since the SEC rebuilds the daily index overnight. If the first real run shows an error or anything looks off, paste the output here.
+
+Code	Meaning	Significance
+P	Open-market purchase	Bullish
+S	Open-market sale	Potentially bearish
+A	Grant or award	Usually not an open-market purchase
+M	Exercise of options	Not necessarily bullish
+F	Shares withheld for taxes	Usually not a discretionary sale
+G	Gift	Not a market purchase
+C	Conversion of securities	Not necessarily bullish

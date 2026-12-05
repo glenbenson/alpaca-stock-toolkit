@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan Performance</title>
+<style>
+  :root { --ink:#1b2430; --muted:#5b6675; --line:#dde3ea; --bg:#f6f8fb; --head:#1f3a5f; --accent:#2e6db4;
+          --good:#137a3d; --bad:#b42318; --uprow:#e6f5ea; --downrow:#fdeaea; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; font:14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--ink); background:var(--bg);
+         height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+  header { background:var(--head); color:#fff; padding:10px 24px; flex:none; display:flex; justify-content:space-between; align-items:center; gap:16px; }
+  header h1 { margin:0; font-size:20px; font-weight:600; }
+  header p { margin:2px 0 0; color:#c9d6e6; font-size:12.5px; }
+  header a { color:#c9d6e6; font-size:13px; font-weight:600; }
+  main { padding:12px 24px; flex:1; min-height:0; display:flex; flex-direction:column; gap:10px; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 14px; flex:none; }
+  .grow { flex:1; min-height:0; display:flex; flex-direction:column; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  label { font-size:12.5px; font-weight:600; color:var(--muted); }
+  button { font:inherit; font-weight:600; padding:6px 13px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  input[type=number], input[type=date], input[type=search], select { font:inherit; padding:6px 8px; border:1px solid #c5ceda; border-radius:6px; background:#fff; }
+  input[type=search] { width:200px; }
+  #status { font-size:13px; color:var(--muted); flex:1; min-width:220px; }
+  #status.error { color:var(--bad); font-weight:600; }
+  .spinner { display:inline-block; width:12px; height:12px; border:2px solid #c5ceda; border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; vertical-align:-2px; margin-right:6px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(128px, 1fr)); gap:8px; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:7px 10px; background:#fbfcfe; }
+  .card .k { font-size:11.5px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.02em; }
+  .card .v { font-size:18px; font-weight:700; margin-top:1px; font-variant-numeric:tabular-nums; }
+  .card .s { font-size:11.5px; color:var(--muted); }
+  .pos { color:var(--good); } .neg { color:var(--bad); }
+  details summary { cursor:pointer; font-weight:600; font-size:13px; color:var(--head); }
+  .break { margin-top:8px; max-height:24vh; overflow:auto; }
+  .break table { width:100%; }
+  .toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:8px; flex:none; }
+  #count { font-size:13px; color:var(--muted); flex:1; }
+  .tablewrap { overflow:auto; flex:1; min-height:120px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  table { border-collapse:collapse; width:max-content; min-width:100%; }
+  th, td { padding:6px 10px; border-bottom:1px solid var(--line); white-space:nowrap; text-align:left; }
+  thead th { position:sticky; top:0; background:#eef2f7; font-size:12px; color:#34445a; cursor:pointer; user-select:none; z-index:1; }
+  thead th:hover { background:#e1e8f1; }
+  th .arrow { color:#9aa7b8; margin-left:4px; font-size:10px; }
+  th.sorted .arrow { color:var(--accent); }
+  th.num, td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.up td { background:var(--uprow); }
+  tr.down td { background:var(--downrow); }
+  td.sym { font-weight:700; position:sticky; left:0; }
+  tr td.sym { background:inherit; }
+  tbody tr:not(.up):not(.down) td.sym { background:#fff; }
+  .istar { color:#d4a000; margin-right:4px; }
+  .empty { padding:30px; text-align:center; color:var(--muted); }
+  mark { background:#fff2a8; padding:0; }
+  .note { font-size:12px; color:var(--muted); }
+  dialog#help { width:min(860px, 94vw); max-height:88vh; border:none; border-radius:10px; padding:0; box-shadow:0 12px 40px rgba(0,0,0,.3); }
+  dialog#help::backdrop { background:rgba(20,30,45,.45); }
+  .hhead { background:var(--head); color:#fff; padding:12px 18px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; }
+  .hhead h2 { margin:0; font-size:17px; }
+  .hhead button { background:transparent; border:1px solid #c9d6e6; color:#fff; padding:3px 10px; }
+  .hbody { padding:6px 20px 18px; overflow:auto; max-height:calc(88vh - 52px); }
+  .hbody h3 { margin:16px 0 6px; font-size:14.5px; color:var(--head); border-bottom:1px solid var(--line); padding-bottom:3px; }
+  .hbody dl { margin:0; display:grid; grid-template-columns:170px 1fr; gap:5px 14px; }
+  .hbody dt { font-weight:700; font-size:13px; }
+  .hbody dd { margin:0; font-size:13px; color:#33404f; }
+  .hbody p { font-size:13px; margin:6px 0; color:#33404f; }
+  .swatch { display:inline-block; width:14px; height:14px; border-radius:3px; vertical-align:-2px; margin-right:4px; border:1px solid #c5ceda; }
+  #helpBtn { background:transparent; border:1px solid #c9d6e6; color:#fff; padding:4px 12px; }
+  .hlinks { display:flex; gap:16px; align-items:center; }
+  .toslink { cursor:pointer; text-decoration:underline dotted #8aa0bb; text-underline-offset:3px; }
+  .toslink:hover { color:#2e6db4; text-decoration:underline solid; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Scan Performance</h1>
+    <p>Open a breakout_scan result and compare each pick's price on the scan date with its price now. Green = up, red = down.</p>
+  </div>
+  <div class="hlinks">
+    <button id="helpBtn" title="Explain everything on this screen">? Help</button>
+    <a href="/" target="_blank">Stock Check &#8599;</a>
+  </div>
+</header>
+<main>
+  <section class="panel">
+    <div class="row">
+      <button id="pick">Choose JSON file</button>
+      <input id="file" type="file" accept=".json" hidden>
+      <button id="newest" class="secondary" title="Load the newest bo_YYYY-MM-DD_HH-mm_scan.json in the alpaca folder">Load newest bo_ scan</button>
+      <label for="scanDate">Scan date</label><input id="scanDate" type="date" title="The day the scan's prices are from (filled in from the file)">
+      <label for="priceCol">Scan price column</label><select id="priceCol"></select>
+      <label for="dollars">$ per stock</label><input id="dollars" type="number" min="1" step="100" value="1000" style="width:90px">
+      <button id="refresh" disabled>Get current prices</button>
+      <label><input id="auto" type="checkbox"> Auto-refresh every 60 s</label>
+      <div id="status">Choose a scan file (bo_..._scan.json) or load the newest one.</div>
+    </div>
+  </section>
+
+  <section class="panel" id="summaryPanel" hidden>
+    <div class="cards" id="cards"></div>
+    <details id="breakDetails"><summary>Breakdown by scanner, grade, score, insider buying, volume and market</summary>
+      <div class="break"><table id="breakTable"></table></div>
+    </details>
+  </section>
+
+  <section class="panel grow">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search..." disabled>
+      <select id="scannerFilter" disabled title="Which list to show">
+        <option value="">All picks</option><option value="early">Early warning only</option><option value="breakout">Breakouts only</option>
+      </select>
+      <span id="count"></span>
+      <button id="csv" class="secondary" disabled>Export CSV</button>
+    </div>
+    <div class="tablewrap"><table id="grid"><thead></thead><tbody><tr><td class="empty">No file loaded yet.</td></tr></tbody></table></div>
+    <div class="note" style="margin-top:6px">Current prices are real-time trades from the IEX exchange (free plan); daily highs and lows are full-market. Educational only, not financial advice.</div>
+  </section>
+</main>
+
+<dialog id="help">
+  <div class="hhead"><h2>What's on this screen</h2><button id="helpClose" title="Close (Esc)">Close &#10005;</button></div>
+  <div class="hbody">
+    <p>This page answers one question: <b>if you had bought every stock the scanner picked, would you have made money?</b>
+       It takes the price of each pick on the day of the scan and compares it to the price right now.</p>
+
+    <h3>The colors</h3>
+    <dl>
+      <dt><span class="swatch" style="background:var(--uprow)"></span>Light green row</dt><dd>The stock is worth more now than on the scan date (it went up).</dd>
+      <dt><span class="swatch" style="background:var(--downrow)"></span>Light red row</dt><dd>The stock is worth less now than on the scan date (it went down).</dd>
+      <dt><span class="pos">Green</span> / <span class="neg">red</span> numbers</dt><dd>Green means a gain, red means a loss.</dd>
+      <dt><span class="istar">&#9733;</span> Gold star</dt><dd>Company insiders (executives, directors) bought shares of this stock recently.</dd>
+    </dl>
+
+    <h3>Buttons and boxes at the top</h3>
+    <dl>
+      <dt>Choose JSON file</dt><dd>Pick a scan file from your computer (for example bo_2026-11-29_14-50_scan.json). You can also drag a file onto the page.</dd>
+      <dt>Load newest bo_ scan</dt><dd>Opens the most recent scan file in the alpaca folder without searching for it.</dd>
+      <dt>Scan date</dt><dd>The day the scan's prices came from. It's filled in from the file. Results are measured from this day.</dd>
+      <dt>Scan price column</dt><dd>Which column in the file holds the "buy" price. Usually <b>price</b>; leave it alone unless you know you want a different one.</dd>
+      <dt>$ per stock</dt><dd>Pretend you put this many dollars into each pick. It's used for the P/L numbers. Changing it updates the page instantly.</dd>
+      <dt>Get current prices</dt><dd>Fetches the latest prices again.</dd>
+      <dt>Auto-refresh every 60 s</dt><dd>When ticked, prices update by themselves every minute (while the page is visible).</dd>
+    </dl>
+
+    <h3>Summary boxes</h3>
+    <dl>
+      <dt>Picks priced</dt><dd>How many picks got a current price, and how many are up vs. down.</dd>
+      <dt>Win rate</dt><dd>The percentage of picks that are up. 60% means 6 out of 10 made money.</dd>
+      <dt>Average change</dt><dd>The average % gain or loss across all picks. The <b>median</b> underneath is the middle result, which isn't thrown off by one huge winner or loser.</dd>
+      <dt>SPY same period</dt><dd>How much the overall market (SPY, the S&amp;P 500 fund) moved over the same days. This is your yardstick.</dd>
+      <dt>Avg vs SPY</dt><dd>On average, how many percentage points the picks did better (+) or worse (&minus;) than the market. Underneath: how many picks beat the market. Positive here is what you want to see.</dd>
+      <dt>P/L at $X each</dt><dd>Total profit or loss if you had put the "$ per stock" amount into every pick.</dd>
+      <dt>Best pick / Worst pick</dt><dd>The single biggest winner and biggest loser so far.</dd>
+      <dt>Avg best since</dt><dd>On average, the most each pick was up at its highest point after the scan. Shows the profit you could have taken by selling at the top.</dd>
+      <dt>Avg worst since</dt><dd>On average, the furthest each pick dropped at its lowest point after the scan. Shows how much pain you'd have had to sit through.</dd>
+    </dl>
+
+    <h3>Breakdown table</h3>
+    <p>Click "Breakdown by..." to open it. It splits the picks into groups so you can see <b>which kinds of picks work best</b>:</p>
+    <dl>
+      <dt>Scanner</dt><dd><b>early</b> = setting up but hasn't broken out yet; <b>breakout</b> = already broke above its resistance.</dd>
+      <dt>Grade</dt><dd>Breakout quality: A is strongest, then B, then C.</dd>
+      <dt>Score</dt><dd>Picks grouped by the scanner's 0&ndash;100 score. If higher scores don't do better, the score needs work.</dd>
+      <dt>Insider buying</dt><dd>Picks with and without recent insider purchases.</dd>
+      <dt>Volume before scan</dt><dd>Whether trading volume was <b>drying up</b> (quiet), <b>steady</b>, or <b>rising</b> (more interest) before the scan.</dd>
+      <dt>Market at scan</dt><dd>Whether the overall market was <b>healthy</b> (SPY above its average) or <b>weak</b> on the scan day.</dd>
+      <dt>Picks / Win rate / Avg change / Avg vs SPY / P/L</dt><dd>The same measures as the summary boxes, but just for that group.</dd>
+    </dl>
+
+    <h3>Table columns</h3>
+    <dl>
+      <dt>Symbol</dt><dd>The stock's ticker. <b>Click it</b> to open that stock's chart in thinkorswim (thinkorswim must be running).</dd>
+      <dt>Scanner</dt><dd>Which list it came from: early or breakout.</dd>
+      <dt>Grade</dt><dd>Breakout quality (A/B/C). Blank for early picks.</dd>
+      <dt>Score</dt><dd>The scanner's rating, 0&ndash;100. Higher = stronger setup.</dd>
+      <dt>Scan price</dt><dd>The price in the scan file (the "buy" price).</dd>
+      <dt>Current price</dt><dd>The latest trade price right now.</dd>
+      <dt>Change $</dt><dd>Current price minus scan price, per share.</dd>
+      <dt>Change %</dt><dd>The same change as a percentage. This decides the row color.</dd>
+      <dt>vs SPY (pts)</dt><dd>The stock's % change minus the market's % change. +4 means it beat the market by 4 points.</dd>
+      <dt>Best since %</dt><dd>How far up it got at its highest point after the scan.</dd>
+      <dt>Worst since %</dt><dd>How far down it got at its lowest point after the scan.</dd>
+      <dt>P/L $</dt><dd>Profit or loss on the "$ per stock" amount for this one pick.</dd>
+      <dt>Days held</dt><dd>Trading days (market days) since the scan date.</dd>
+      <dt>Vol trend</dt><dd>Recent volume compared to normal before the scan. Below 1 = quieter than usual, above 1 = busier than usual.</dd>
+      <dt>Company</dt><dd>The company name.</dd>
+    </dl>
+
+    <h3>Tips</h3>
+    <p>Click any column heading to sort; click again to reverse. Use <b>Search</b> to find a ticker or company, the <b>All picks</b> menu to show only early or breakout picks, and <b>Export CSV</b> to save the table for Excel.</p>
+    <p>One scan is a small sample. Look at several scans over a few weeks before deciding whether the scanner works. Prices come from the free IEX feed, so very thinly traded stocks may lag slightly. Educational only, not financial advice.</p>
+  </div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const TICKER_KEYS = ["symbol", "ticker"];
+const PRICE_KEYS = ["price", "entry_price", "breakout_close", "last_close", "close", "scan_price"];
+const DATE_KEYS = ["as_of", "breakout_date", "entry_date", "last_close_date", "date", "bar_time"];
+let rows = [], fileName = "", tickKey = null, perf = null, sortKey = "pct", sortDir = -1, timer = null;
+
+function store(k, v) { try { localStorage.setItem("perf:" + k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem("perf:" + k); } catch (e) { return null; } }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function setStatus(msg, err, html) { const el = $("status"); el.className = err ? "error" : ""; if (html) el.innerHTML = msg; else el.textContent = msg; }
+function decode(buf) {
+  const b = new Uint8Array(buf);
+  if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder("utf-16le").decode(buf);
+  if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder("utf-16be").decode(buf);
+  return new TextDecoder("utf-8").decode(buf);
+}
+function isoDate(s) {
+  if (!s || typeof s !== "string") return null;
+  let m = /^(\d{2})-(\d{2})-(\d{4})/.exec(s); if (m) return `${m[3]}-${m[1]}-${m[2]}`;
+  m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  return null;
+}
+function fmtDate(iso) { if (!iso) return ""; const [y, m, d] = iso.split("-"); return `${m}-${d}-${y}`; }
+
+// ---------- loading a scan ----------
+function loadData(text, name) {
+  let data = JSON.parse(text.replace(/^﻿/, ""));
+  if (!Array.isArray(data)) data = Object.values(data).find(Array.isArray) || [];
+  data = data.filter(r => r && typeof r === "object");
+  if (!data.length) throw new Error("no rows found");
+  const keys = [...new Set(data.flatMap(r => Object.keys(r)))];
+  tickKey = TICKER_KEYS.find(k => keys.includes(k));
+  if (!tickKey) throw new Error("no symbol or ticker column in this file");
+  const numeric = keys.filter(k => data.some(r => typeof r[k] === "number") && !TICKER_KEYS.includes(k));
+  const guess = PRICE_KEYS.find(k => numeric.includes(k));
+  $("priceCol").innerHTML = numeric.map(k => `<option ${k === guess ? "selected" : ""}>${esc(k)}</option>`).join("");
+  if (!guess) setStatus("No obvious price column: pick the scan price column above.", true);
+  // scan date: newest date found in the rows, else from a bo_YYYY-MM-DD file name
+  const dates = data.flatMap(r => DATE_KEYS.map(k => isoDate(r[k]))).filter(Boolean).sort();
+  const fromName = /(\d{4}-\d{2}-\d{2})/.exec(name);
+  $("scanDate").value = dates.length ? dates[dates.length - 1] : (fromName ? fromName[1] : "");
+  rows = data.map(r => ({...r}));
+  fileName = name;
+  perf = null;
+  ["refresh", "search", "scannerFilter", "csv"].forEach(id => $(id).disabled = false);
+  render();
+  if (guess && $("scanDate").value) getPrices();
+  else if (!$("scanDate").value) setStatus("Set the scan date, then press Get current prices.", true);
+}
+
+async function loadFile(f) {
+  if (!f) return;
+  if (!/\.json$/i.test(f.name)) return setStatus(`${f.name} isn't a .json file.`, true);
+  try { loadData(decode(await f.arrayBuffer()), f.name); }
+  catch (e) { setStatus(`Could not use ${f.name}: ${e.message}`, true); }
+}
+
+async function loadNewest() {
+  try {
+    const res = await fetch("/latest_bo_scan.json?t=" + Date.now(), {cache: "no-store"});
+    if (!res.ok) throw new Error(res.status === 404 ? "no bo_ scans in the folder yet" : "server error " + res.status);
+    loadData(decode(await res.arrayBuffer()), res.headers.get("X-File-Name") || "newest bo_ scan");
+  } catch (e) { setStatus("Could not load the newest scan: " + e.message, true); }
+}
+
+// ---------- prices ----------
+async function getPrices() {
+  if (!rows.length) return;
+  const start = $("scanDate").value;
+  if (!start) return setStatus("Set the scan date first.", true);
+  const syms = [...new Set(rows.map(r => String(r[tickKey] || "").trim().toUpperCase()).filter(Boolean))];
+  $("refresh").disabled = true;
+  setStatus(`<span class="spinner"></span>Getting current prices for ${syms.length} tickers...`, false, true);
+  try {
+    const res = await fetch("/api/performance?" + new URLSearchParams({symbols: syms.join(","), start}));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "server error " + res.status);
+    perf = data;
+    setStatus(`${fileName} · prices updated ${new Date().toLocaleTimeString()} · scan date ${fmtDate(start)}`);
+    render();
+  } catch (e) {
+    setStatus("Could not get prices: " + e.message + (location.protocol === "file:" ? " (open this page through ma_web.py: http://127.0.0.1:8765/performance)" : ""), true);
+  } finally { $("refresh").disabled = false; }
+}
+
+// ---------- calculations ----------
+function compute() {
+  const pc = $("priceCol").value, dollars = parseFloat($("dollars").value) || 0;
+  const spy = perf && perf.spy || {};
+  const spyPct = spy.price && spy.close_on_start ? (spy.price / spy.close_on_start - 1) * 100 : null;
+  return rows.map(r => {
+    const sym = String(r[tickKey] || "").trim().toUpperCase();
+    const p = perf && perf.symbols && perf.symbols[sym] || {};
+    const entry = typeof r[pc] === "number" ? r[pc] : null;
+    const cur = typeof p.price === "number" ? p.price : null;
+    const o = {sym, row: r, entry, cur, scanner: r.scanner || "", grade: r.grade || "", score: r.score,
+               insider: Array.isArray(r.insiders) ? r.insiders.length > 0 : !!r.insiders, name: r.name || "",
+               days: p.days_since, vol: r.vol_trend_10_50, market: r.market_ok,
+               pp: r.pocket_pivot, stacked: r.ma_stacked, vcp: r.vcp, adr: r.adr_pct};
+    if (entry && cur) {
+      o.chg = cur - entry; o.pct = (cur / entry - 1) * 100;
+      o.vs = spyPct !== null ? o.pct - spyPct : null;
+      o.pl = dollars * o.pct / 100;
+    }
+    if (entry && p.high_since) o.best = (p.high_since / entry - 1) * 100;
+    if (entry && p.low_since) o.worst = (p.low_since / entry - 1) * 100;
+    return o;
+  });
+}
+
+const COLS = [
+  {key:"sym", label:"Symbol", cls:"sym"},
+  {key:"scanner", label:"Scanner"},
+  {key:"grade", label:"Grade"},
+  {key:"score", label:"Score", num:true, dec:1},
+  {key:"entry", label:"Scan price", num:true, money:true},
+  {key:"cur", label:"Current price", num:true, money:true},
+  {key:"chg", label:"Change $", num:true, money:true, signed:true},
+  {key:"pct", label:"Change %", num:true, pct:true},
+  {key:"vs", label:"vs SPY (pts)", num:true, pct:true, tip:"Change % minus SPY's change % over the same period"},
+  {key:"best", label:"Best since %", num:true, pct:true, tip:"Highest high after the scan date vs the scan price"},
+  {key:"worst", label:"Worst since %", num:true, pct:true, tip:"Lowest low after the scan date vs the scan price"},
+  {key:"pl", label:"P/L $", num:true, money:true, signed:true, tip:"Profit or loss on the $ per stock amount"},
+  {key:"days", label:"Days held", num:true, tip:"Trading days since the scan date"},
+  {key:"vol", label:"Vol trend", num:true, dec:2},
+  {key:"name", label:"Company"},
+];
+
+function fmt(v, c) {
+  if (v === null || v === undefined || v === "" || (typeof v === "number" && isNaN(v))) return "";
+  if (!c.num) return String(v);
+  if (c.pct) return (v > 0 ? "+" : "") + v.toFixed(2) + "%";
+  if (c.money) {
+    const s = "$" + Math.abs(v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    return c.signed ? (v > 0 ? "+" : v < 0 ? "-" : "") + s : (v < 0 ? "-" : "") + s;
+  }
+  return c.dec !== undefined ? Number(v).toFixed(c.dec) : String(v);
+}
+
+function view(all) {
+  const q = $("search").value.trim().toLowerCase(), sf = $("scannerFilter").value;
+  let v = all.filter(o => (!sf || o.scanner === sf) &&
+    (!q || COLS.some(c => fmt(o[c.key], c).toLowerCase().includes(q))));
+  const c = COLS.find(x => x.key === sortKey);
+  if (c) v.sort((a, b) => {
+    const x = a[c.key], y = b[c.key], nx = x === null || x === undefined || x === "", ny = y === null || y === undefined || y === "";
+    if (nx && ny) return 0; if (nx) return 1; if (ny) return -1;
+    return (c.num ? x - y : String(x).localeCompare(String(y))) * sortDir;
+  });
+  return v;
+}
+
+// ---------- summary ----------
+function stats(list) {
+  const done = list.filter(o => typeof o.pct === "number");
+  if (!done.length) return null;
+  const p = done.map(o => o.pct).sort((a, b) => a - b);
+  const vs = done.filter(o => typeof o.vs === "number");
+  return {
+    n: done.length, up: done.filter(o => o.pct > 0).length, down: done.filter(o => o.pct < 0).length,
+    avg: p.reduce((a, b) => a + b, 0) / p.length,
+    med: p.length % 2 ? p[(p.length - 1) / 2] : (p[p.length / 2 - 1] + p[p.length / 2]) / 2,
+    pl: done.reduce((a, o) => a + (o.pl || 0), 0),
+    beat: vs.length ? vs.filter(o => o.vs > 0).length / vs.length * 100 : null,
+    avgVs: vs.length ? vs.reduce((a, o) => a + o.vs, 0) / vs.length : null,
+    best: done.reduce((a, o) => (o.pct > a.pct ? o : a)), worst: done.reduce((a, o) => (o.pct < a.pct ? o : a)),
+    avgBest: avgOf(done, "best"), avgWorst: avgOf(done, "worst"),
+  };
+}
+function avgOf(list, k) { const v = list.map(o => o[k]).filter(x => typeof x === "number"); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+const sgn = (v, d = 2, suf = "%") => v === null || v === undefined ? "–" : (v > 0 ? "+" : "") + v.toFixed(d) + suf;
+const cls = v => v > 0 ? "pos" : v < 0 ? "neg" : "";
+
+function renderSummary(list) {
+  const s = stats(list), spy = perf && perf.spy || {};
+  const spyPct = spy.price && spy.close_on_start ? (spy.price / spy.close_on_start - 1) * 100 : null;
+  if (!s) { $("summaryPanel").hidden = true; return; }
+  $("summaryPanel").hidden = false;
+  const dollars = parseFloat($("dollars").value) || 0;
+  const card = (k, v, c, sub) => `<div class="card"><div class="k">${k}</div><div class="v ${c || ""}">${v}</div>${sub ? `<div class="s">${sub}</div>` : ""}</div>`;
+  $("cards").innerHTML = [
+    card("Picks priced", s.n, "", `${s.up} up · ${s.down} down`),
+    card("Win rate", (s.up / s.n * 100).toFixed(0) + "%", s.up / s.n >= 0.5 ? "pos" : "neg", "share of picks that are up"),
+    card("Average change", sgn(s.avg), cls(s.avg), "median " + sgn(s.med)),
+    card("SPY same period", sgn(spyPct), cls(spyPct), spy.close_on_start ? `$${spy.close_on_start.toFixed(2)} → $${(spy.price || 0).toFixed(2)}` : ""),
+    card("Avg vs SPY", sgn(s.avgVs, 2, " pts"), cls(s.avgVs), s.beat === null ? "" : `${s.beat.toFixed(0)}% beat SPY`),
+    card(`P/L at $${dollars.toLocaleString()} each`, (s.pl >= 0 ? "+$" : "-$") + Math.abs(s.pl).toLocaleString(undefined, {maximumFractionDigits: 0}), cls(s.pl),
+         `on $${(dollars * s.n).toLocaleString()} invested`),
+    card("Best pick", esc(s.best.sym), "pos", sgn(s.best.pct)),
+    card("Worst pick", esc(s.worst.sym), "neg", sgn(s.worst.pct)),
+    card("Avg best since", sgn(s.avgBest), cls(s.avgBest), "if sold at the high"),
+    card("Avg worst since", sgn(s.avgWorst), cls(s.avgWorst), "deepest dip after scan"),
+  ].join("");
+  // breakdown table
+  const groups = [
+    ["Scanner", o => o.scanner || null],
+    ["Grade", o => o.scanner === "breakout" ? o.grade || null : null],
+    ["Score", o => typeof o.score !== "number" ? null : o.score >= 80 ? "80+" : o.score >= 70 ? "70-79" : o.score >= 60 ? "60-69" : "under 60"],
+    ["Insider buying", o => o.insider ? "yes" : "no"],
+    ["Volume before scan", o => typeof o.vol !== "number" ? null : o.vol <= 0.8 ? "drying up" : o.vol >= 1.2 ? "rising" : "steady"],
+    ["Market at scan", o => o.market === true ? "healthy" : o.market === false ? "weak" : null],
+    ["Pocket pivot", o => typeof o.pp === "boolean" ? (o.pp ? "yes" : "no") : null],
+    ["Stacked averages", o => typeof o.stacked === "boolean" ? (o.stacked ? "yes" : "no") : null],
+    ["VCP", o => typeof o.vcp === "boolean" ? (o.vcp ? "yes" : "no") : null],
+    ["Daily range", o => typeof o.adr !== "number" ? null : o.adr < 2 ? "under 2%" : o.adr < 4 ? "2-4%" : "4%+"],
+  ];
+  let html = "<tr><th>Group</th><th>Value</th><th class='num'>Picks</th><th class='num'>Win rate</th><th class='num'>Avg change</th><th class='num'>Avg vs SPY</th><th class='num'>P/L $</th></tr>";
+  for (const [g, fn] of groups) {
+    const b = {};
+    list.forEach(o => { const k = fn(o); if (k !== null && typeof o.pct === "number") (b[k] = b[k] || []).push(o); });
+    for (const k of Object.keys(b).sort()) {
+      const st = stats(b[k]);
+      html += `<tr><td>${g}</td><td>${esc(k)}</td><td class="num">${st.n}</td><td class="num">${(st.up / st.n * 100).toFixed(0)}%</td>` +
+              `<td class="num ${cls(st.avg)}">${sgn(st.avg)}</td><td class="num ${cls(st.avgVs)}">${sgn(st.avgVs, 2, " pts")}</td>` +
+              `<td class="num ${cls(st.pl)}">${(st.pl >= 0 ? "+$" : "-$") + Math.abs(st.pl).toFixed(0)}</td></tr>`;
+    }
+  }
+  $("breakTable").innerHTML = html;
+}
+
+// ---------- table ----------
+function highlight(t, q) {
+  if (!q) return esc(t);
+  const i = t.toLowerCase().indexOf(q);
+  return i < 0 ? esc(t) : esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + q.length)) + "</mark>" + esc(t.slice(i + q.length));
+}
+function render() {
+  const all = compute(), v = view(all), q = $("search").value.trim().toLowerCase();
+  $("grid").querySelector("thead").innerHTML = "<tr>" + COLS.map(c =>
+    `<th data-key="${c.key}" class="${c.num ? "num " : ""}${c.key === sortKey ? "sorted" : ""}" title="${esc(c.tip || "Sort by " + c.label)}">${c.label}<span class="arrow">${c.key === sortKey ? (sortDir > 0 ? "&#9650;" : "&#9660;") : "&#8693;"}</span></th>`).join("") + "</tr>";
+  const body = $("grid").querySelector("tbody");
+  if (!rows.length) body.innerHTML = `<tr><td class="empty" colspan="${COLS.length}">No file loaded yet.</td></tr>`;
+  else if (!v.length) body.innerHTML = `<tr><td class="empty" colspan="${COLS.length}">No rows match.</td></tr>`;
+  else body.innerHTML = v.map(o => {
+    const rc = typeof o.pct !== "number" ? "" : o.pct > 0 ? "up" : o.pct < 0 ? "down" : "";
+    return `<tr class="${rc}">` + COLS.map(c => {
+      let t = fmt(o[c.key], c), h = highlight(t, q), k = c.cls || "";
+      if (c.num) k += " num";
+      if ((c.pct || c.signed) && typeof o[c.key] === "number") k += " " + cls(o[c.key]);
+      if (c.key === "sym" && o.sym) h = `<span class="toslink" data-sym="${esc(o.sym)}" title="Open ${esc(o.sym)} chart in thinkorswim">${h}</span>`;
+      if (c.key === "sym" && o.insider) h = `<span class="istar" title="Insider buying">&#9733;</span>` + h;
+      return `<td class="${k.trim()}">${h}</td>`;
+    }).join("") + "</tr>";
+  }).join("");
+  const priced = v.filter(o => typeof o.pct === "number").length;
+  $("count").textContent = rows.length ? `Showing ${v.length} of ${rows.length} picks · ${priced} priced` : "";
+  renderSummary(v);
+}
+
+// ---------- events ----------
+$("helpBtn").addEventListener("click", () => $("help").showModal());
+$("helpClose").addEventListener("click", () => $("help").close());
+$("help").addEventListener("click", e => { if (e.target === $("help")) $("help").close(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("help").open) $("help").close(); });
+$("pick").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", e => { loadFile(e.target.files[0]); e.target.value = ""; });
+$("newest").addEventListener("click", loadNewest);
+$("refresh").addEventListener("click", getPrices);
+$("scanDate").addEventListener("change", () => { if (rows.length) getPrices(); });
+$("priceCol").addEventListener("change", render);
+$("dollars").addEventListener("input", () => { store("dollars", $("dollars").value); render(); });
+$("search").addEventListener("input", render);
+$("scannerFilter").addEventListener("change", render);
+$("grid").addEventListener("click", e => {
+  const th = e.target.closest("th"); if (!th) return;
+  if (sortKey === th.dataset.key) sortDir = -sortDir; else { sortKey = th.dataset.key; sortDir = COLS.find(c => c.key === sortKey).num ? -1 : 1; }
+  render();
+});
+$("auto").addEventListener("change", e => {
+  clearInterval(timer); timer = null;
+  if (e.target.checked) timer = setInterval(() => { if (rows.length && !document.hidden) getPrices(); }, 60000);
+  store("auto", e.target.checked ? "1" : "0");
+});
+$("csv").addEventListener("click", () => {
+  const v = view(compute()), cell = s => /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  const lines = [COLS.map(c => cell(c.label)).join(","), ...v.map(o => COLS.map(c => cell(fmt(o[c.key], c))).join(","))];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], {type: "text/csv"}));
+  a.download = "performance_" + (fileName.replace(/\.json$/i, "") || "scan") + ".csv"; a.click(); URL.revokeObjectURL(a.href);
+});
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]); });
+
+const d = load("dollars"); if (d) $("dollars").value = d;
+if (load("auto") === "1") { $("auto").checked = true; $("auto").dispatchEvent(new Event("change")); }
+if (location.protocol === "file:") setStatus("Open this page through ma_web.py (http://127.0.0.1:8765/performance) so it can get live prices.", true);
+render();
+// ---------- click a ticker to open it in thinkorswim ----------
+(function () {
+  const api = (location.protocol === "file:" ? "http://127.0.0.1:8765" : "") + "/api/tos?symbol=";
+  const toast = document.createElement("div");
+  toast.id = "tosToast";
+  toast.style.cssText = "position:fixed;right:18px;bottom:18px;max-width:420px;padding:9px 14px;border-radius:7px;font:13px 'Segoe UI',sans-serif;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:9999;display:none";
+  document.body.appendChild(toast);
+  let hide;
+  function show(msg, ok) {
+    toast.textContent = msg; toast.style.background = ok ? "#1f3a5f" : "#b42318"; toast.style.display = "block";
+    clearTimeout(hide); hide = setTimeout(() => toast.style.display = "none", ok ? 2500 : 6000);
+  }
+  document.addEventListener("click", async e => {
+    const el = e.target.closest(".toslink"); if (!el) return;
+    e.preventDefault(); e.stopPropagation();
+    const sym = el.dataset.sym; if (!sym) return;
+    show("Opening " + sym + " in thinkorswim...", true);
+    try {
+      const res = await fetch(api + encodeURIComponent(sym));
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "server error " + res.status);
+      show(sym + " sent to thinkorswim", true);
+    } catch (err) {
+      show("Could not open " + sym + " in thinkorswim: " + (err.message === "Failed to fetch" ? "ma_web.py isn't running" : err.message), false);
+    }
+  }, true);
+})();
+</script>
+</body>
+</html>

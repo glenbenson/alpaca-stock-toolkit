@@ -1,0 +1,139 @@
+
+
+
+Running it
+Run it from PowerShell in the alpaca folder; every default below can be changed with a parameter.
+python breakout_scan.py -o scan_today                 # both scanners, whole market, saved to scan_today.json
+python breakout_scan.py --mode early                  # early warning only
+python breakout_scan.py --mode breakout --within 3    # breakouts in the last 3 days
+python breakout_scan.py --max-price 30 --min-rvol 2   # under $30, 2x volume required
+python breakout_scan.py --symbols NVDA AMD SNDK       # only these stocks
+python breakout_scan.py --file tick_v.json            # tickers from a file
+
+remind me show me some examples to call breakout_scan.py with different params
+
+Here are example commands grouped by what you're trying to do. Every run saves a bo_YYYY-MM-DD_HH-mm_scan.json unless noted.
+
+Everyday runs
+
+powershell
+python breakout_scan.py                                   # defaults: both scanners, $5-$100, whole market
+python breakout_scan.py --mode early                      # early-warning setups only
+python breakout_scan.py --mode breakout                   # confirmed breakouts only (latest day)
+python breakout_scan.py --mode breakout --within 3        # breakouts in the last 3 trading days
+
+Price and liquidity
+
+powershell
+python breakout_scan.py --max-price 30                    # $5-$30 stocks
+python breakout_scan.py --min-price 10 --max-price 50     # $10-$50
+python breakout_scan.py --max-price 20 --min-dollar-volume 5000000    # cheaper, less-traded stocks
+python breakout_scan.py --min-dollar-volume 50000000      # only heavily traded stocks
+
+Stricter or looser early-warning lists
+
+powershell
+python breakout_scan.py --min-score 70                    # higher-quality setups only
+python breakout_scan.py --min-tight 75 --min-accum 65     # really tight bases with strong buying
+python breakout_scan.py --pivot-pct 3                     # within 3% of breaking out
+python breakout_scan.py --base-days 25                    # longer base (25-day range)
+python breakout_scan.py --weights 40,40,20                # weight accumulation/tightening over relative strength
+python breakout_scan.py --min-tight 0 --min-accum 0       # turn the minimums off (old behavior)
+
+Volume behavior
+
+powershell
+python breakout_scan.py --max-vol-trend 0.8               # volume clearly drying up (classic quiet base)
+python breakout_scan.py --vol-mode rising                 # reward building volume instead
+python breakout_scan.py --min-vol-trend 1.2               # only setups where volume is already rising
+
+Breakout confirmation settings
+
+powershell
+python breakout_scan.py --mode breakout --min-rvol 2      # breakout volume at least 2x normal
+python breakout_scan.py --mode breakout --resistance 50   # must clear the 50-day high
+python breakout_scan.py --mode breakout --resistance 252  # 52-week-high breakouts
+python breakout_scan.py --mode breakout --min-break-pct 1 --min-close-pos 0.75   # cleared by 1%+, closed near the high
+
+Market filter
+
+powershell
+python breakout_scan.py --skip-weak-market                # return nothing if SPY is below its 50-day
+python breakout_scan.py --market-ma 200                   # judge the market by the 200-day instead
+
+Insider buying
+
+powershell
+python breakout_scan.py --insider-days 60                 # look back 60 days for insider buys
+python breakout_scan.py --insider-top 300                 # check more candidates (slower)
+python breakout_scan.py --no-insider                      # skip the SEC check (faster)
+
+Specific stocks and output
+
+powershell
+python breakout_scan.py --symbols NVDA AMD SNDK IREN      # only these tickers
+python breakout_scan.py --file tick_v.json                # tickers from a file
+python breakout_scan.py -o my_watchlist                   # save as my_watchlist.json instead
+python breakout_scan.py --stdout --no-save                # print to screen, don't save
+
+Combined examples
+
+powershell
+python breakout_scan.py --max-price 30 --min-score 70 --max-vol-trend 0.8 --skip-weak-market
+python breakout_scan.py --mode breakout --within 3 --min-rvol 2 --resistance 50 --max-price 50
+
+Run python breakout_scan.py -h anytime for the full list with defaults. Run python scan_tracker.py later to compare how different settings have actually performed.
+//--------------- run on timer -------------------
+powershell
+where.exe python
+
+Then create the task, replacing the Python path with yours:
+
+powershell
+schtasks /Create /TN "Breakout Scan" /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 05:30 /TR "cmd /c cd /d F:\claude\alpaca && C:\Path\To\python.exe breakout_scan.py >> scan_log.txt 2>&1"
+
+schtasks /Create /TN "Breakout Scan" /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 05:30 /TR "cmd /c cd /d F:\claude\alpaca && C:\Users\glen\AppData\Local\Microsoft\WindowsApps\python.exe breakout_scan.py >> scan_log.txt 2>&1"
+
+Each run saves a new bo_YYYY-MM-DD_HH-mm_scan.json, appends its progress messages to scan_log.txt, and updates the JSON viewer to open the newest scan.
+The task needs your APCA_API_KEY_ID, APCA_API_SECRET_KEY and SEC_USER_AGENT saved with setx, which you've done. Variables set only for one window with $env: won't be visible to it.
+By default the task runs only while you're logged in. If the PC might be asleep at 5:30, open the task in Task Scheduler and, under Conditions, tick Wake the computer to run this task.
+To test it right away, run schtasks /Run /TN "Breakout Scan", then check scan_log.txt.
+
+
+I updated breakout_scan.py with the volume changes. The previous version is in your backup folder.
+
+What changed:
+
+A minimum accumulation score (default 50). Early-warning setups with selling pressure (heavy volume on down days, closes near the day's low) are now dropped, however strong their trend or tight their range. Several of the 29 picks in your last scan, such as those with an up/down volume ratio of 0.69 or a money flow of −0.23, would no longer make the list.
+Volume drying up now counts toward the tightening score. Shrinking volume while the price range tightens is the classic quiet base before a breakout. Each early-warning row's summary now ends with "volume drying up", "volume steady" or "volume rising".
+Two new columns:
+vol_trend_10_50: the last 10 days' average volume divided by the 50 days before. Below 0.8 means drying up, above 1.2 means rising.
+rvol_today: the latest day's volume compared with its 50-day average.
+Breakout rows also show vol_trend_10_50 from the day before the breakout, so you can see whether volume was quiet before the surge.
+
+New options:
+
+powershell
+python breakout_scan.py                          # defaults: min accumulation 50, reward volume drying up
+python breakout_scan.py --vol-mode rising        # reward volume that's already building instead
+python breakout_scan.py --max-vol-trend 0.8      # only setups where volume is clearly drying up
+python breakout_scan.py --min-vol-trend 1.2      # only setups where volume is clearly rising
+python breakout_scan.py --min-accum 65           # stricter accumulation (0 turns the minimum off)
+
+What I tested: I added a made-up stock with an uptrend and a tight range but heavy selling volume. It used to rank fourth, and it's now excluded by default. The rising-volume mode and both volume filters also behaved as expected. The JSON viewer's Help pop-up and the Stock Check page's breakout table now include the new fields.
+
+Run a fresh scan to see the cleaner list. The guide doc doesn't cover these changes yet; I can update it if you'd like.
+
+They're two stages of the same move. Early means a stock looks ready to break out. Breakout means it just did.
+
+	Early warning (early)	Breakout (breakout)
+What it means	The setup is forming, and the stock may break out soon	The stock has broken out
+Where the price is	Just below resistance: within 10% under its pivot, the top of the last 15 days' range	Closed above resistance
+Volume	Usually quiet or drying up, which is normal while a base forms	A surge: at least 1.5× normal volume on the breakout day
+What it's scored on	Accumulation, tightening range, relative strength and insider buying, combined into a 0–100 score	Whether it cleared resistance, how big the volume was, and where it closed in the day's range, plus a grade A/B/C based on its early-warning score the day before
+Main fields	pivot, pct_to_pivot, score	resistance, rel_volume, breakout_date, grade
+How you'd use it	A watchlist: set alerts near the pivot and wait	A decision list: the move has started, so decide whether to act
+
+In practice, a stock usually appears on the early list for days or weeks while it consolidates. Then on the day it closes above its pivot on heavy volume, it moves to the breakout list. A grade A breakout means it scored well as an early-warning setup the day before, which is the pattern this scanner is built to find.
+
+Your current scan has 29 early setups and no breakouts. That just means none of them broke out on the latest trading day. To catch breakouts from the last few days, run python breakout_scan.py --within 3.

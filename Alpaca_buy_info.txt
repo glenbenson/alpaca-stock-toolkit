@@ -1,0 +1,84 @@
+To set a maximum price, use a limit order:
+
+python
+{"symbol": "NVDA", "qty": "10", "side": "buy",
+ "type": "limit", "limit_price": "148.00", "time_in_force": "day"}
+
+That buys only at $148.00 or less. If the price never gets there, the order never fills.
+
+Alpaca order parameters
+
+Required
+
+Field	Values	Notes
+symbol	e.g. "NVDA", or an OCC option symbol	
+side	"buy", "sell"	
+type	"market", "limit", "stop", "stop_limit", "trailing_stop"	see below
+time_in_force	see below	
+qty or notional	"10" shares, or "500" dollars	use one, not both; notional buys fractional shares
+
+Order types
+
+type	What it does	Extra field needed
+market	Fill now at the best price	none
+limit	Fill only at your price or better	limit_price
+stop	Becomes a market order once price hits the stop	stop_price
+stop_limit	Becomes a limit order once price hits the stop	stop_price + limit_price
+trailing_stop	Stop that follows the price at a set distance	trail_price ($) or trail_percent (%)
+
+Time in force
+
+Value	Meaning
+day	Expires at the end of today's session if not filled
+gtc	Good 'til canceled: stays open until it fills or you cancel
+opg	Executes only in the opening auction
+cls	Executes only in the closing auction
+ioc	Immediate or cancel: fills what it can right away and cancels the rest
+fok	Fill or kill: fills completely right away or cancels entirely
+
+Optional extras
+
+Field	Purpose
+extended_hours	true allows pre-market and after-hours fills. Requires type: "limit" and day or gtc.
+client_order_id	Your own ID for the order (unique, up to 128 characters), useful for tracking
+order_class	"simple" (default), "bracket", "oco", "oto", or "mleg" (multi-leg options)
+take_profit	{"limit_price": "..."}, the profit-taking exit for bracket or OTO orders
+stop_loss	{"stop_price": "...", "limit_price": "..."}, the protective exit (limit_price is optional)
+position_intent	For options: buy_to_open, buy_to_close, sell_to_open, sell_to_close
+legs	The list of contracts in a multi-leg (mleg) options order
+
+Bracket order example: buy, then automatically sell at a profit target or a loss limit, whichever comes first.
+
+python
+{"symbol": "NVDA", "qty": "10", "side": "buy", "type": "limit",
+ "limit_price": "148.00", "time_in_force": "gtc", "order_class": "bracket",
+ "take_profit": {"limit_price": "165.00"},
+ "stop_loss": {"stop_price": "140.00"}}
+
+Some combinations have extra rules. For example, fractional or notional orders are limited to market and limit types with day, and bracket orders can't use extended hours. This list is from my knowledge of Alpaca's API and I didn't check it against their current docs, so look at the "Create an Order" page in the Alpaca API reference before relying on any of these.
+
+
+Before submitting, the script shows your account, buying power and the exact order JSON, then asks "Submit this order? [y/N]". Add --yes to skip that question. I tested the input checks here: it rejects bad input before anything is sent, such as a limit order with no price, a quantity that isn't a number, or an invalid choice. I didn't submit any orders.
+
+Choices for each parameter
+Parameter	Required?	Possible values	Default
+symbol (first argument)	Yes	Any US stock or ETF ticker, e.g. NVDA, AAPL, SPY (case doesn't matter)	—
+--qty	Yes	Any positive number of shares, e.g. 10	—
+--side	No	buy, sell	buy
+--type	No	market, limit, stop, stop_limit	market
+--limit-price	For limit and stop_limit	Positive price, e.g. 148.00	—
+--stop-price	For stop and stop_limit	Positive price, e.g. 140.00	—
+--tif (or --time-in-force)	No	day, gtc, opg, cls, ioc, fok	day
+--yes	No	Flag with no value: skips the confirmation question	off
+
+Which prices go with which --type:
+
+--type	--limit-price	--stop-price
+market	not allowed	not allowed
+limit	required	not allowed
+stop	not allowed	required
+stop_limit	required	required
+
+What the --tif values mean: day lasts until today's close. gtc stays open until it fills or you cancel it. opg executes only in the opening auction, and cls only in the closing auction. ioc fills what it can immediately and cancels the rest. fok fills completely immediately or cancels entirely.
+
+I left out trailing stops, bracket orders, notional (dollar amount instead of share count) and extended hours to keep this version simple. Each can be added as another option. Run python buy_nvda.py -h anytime to see this list in the terminal.

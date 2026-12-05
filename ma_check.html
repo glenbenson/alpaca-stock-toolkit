@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock Check: moving averages and RSI</title>
+<style>
+  :root { --ink:#1b2430; --muted:#5b6675; --line:#dde3ea; --bg:#f6f8fb; --head:#1f3a5f;
+          --good:#137a3d; --goodbg:#e6f4ec; --bad:#b42318; --badbg:#fdecea; --accent:#2e6db4; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--head); color:#fff; padding:16px 24px; }
+  header h1 { margin:0; font-size:20px; font-weight:600; }
+  header p { margin:4px 0 0; color:#c9d6e6; font-size:13px; }
+  main { padding:20px 24px 40px; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:16px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  label { font-weight:600; font-size:13px; color:var(--muted); }
+  input[type=text], input[type=search] { font:inherit; padding:8px 10px; border:1px solid #c5ceda; border-radius:6px; }
+  #symbols { flex:1; min-width:260px; }
+  select { font:inherit; padding:7px 8px; border:1px solid #c5ceda; border-radius:6px; background:#fff; max-width:260px; }
+  .row + .row { margin-top:10px; }
+  .hint { font-size:12px; color:var(--muted); }
+  input[type=number] { font:inherit; padding:7px 8px; border:1px solid #c5ceda; border-radius:6px; }
+  .rsi-only { display:none; gap:8px; align-items:center; flex-wrap:wrap; }
+  body.mode-rsi .rsi-only { display:flex; }
+  body.mode-rsi .ma-only, body.mode-breakout .ma-only { display:none; }
+  .bo-only { display:none; gap:8px; align-items:center; flex-wrap:wrap; }
+  body.mode-breakout .bo-only { display:flex; }
+  .grade { display:inline-block; min-width:22px; text-align:center; padding:1px 6px; border-radius:10px; font-weight:700; font-size:12px; }
+  .grade-A { background:var(--goodbg); color:var(--good); } .grade-B { background:#fff4d6; color:#8a5a00; } .grade-C { background:#eef1f5; color:#4a5768; }
+  .zone { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:600; }
+  .zone-overbought { background:var(--badbg); color:var(--bad); }
+  .zone-oversold { background:var(--goodbg); color:var(--good); }
+  .zone-neutral { background:#eef1f5; color:#4a5768; }
+  #search { width:280px; }
+  button { font:inherit; font-weight:600; padding:8px 16px; border-radius:6px; border:1px solid var(--accent);
+           background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.55; cursor:wait; }
+  .check { display:flex; align-items:center; gap:6px; font-size:13px; }
+  #status { margin-top:10px; font-size:13px; color:var(--muted); min-height:18px; }
+  #status.error { color:var(--bad); font-weight:600; }
+  .spinner { display:inline-block; width:12px; height:12px; border:2px solid #c5ceda; border-top-color:var(--accent);
+             border-radius:50%; animation:spin .8s linear infinite; vertical-align:-2px; margin-right:6px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  #count { font-size:13px; color:var(--muted); }
+  .tablewrap { overflow:auto; max-height:70vh; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  table { border-collapse:collapse; width:max-content; min-width:100%; }
+  th, td { padding:7px 10px; border-bottom:1px solid var(--line); white-space:nowrap; text-align:left; }
+  th { position:sticky; top:0; background:#eef2f7; font-size:12px; text-transform:uppercase; letter-spacing:.03em;
+       color:#34445a; cursor:pointer; user-select:none; z-index:1; }
+  th:hover { background:#e1e8f1; }
+  th .arrow { color:#9aa7b8; margin-left:4px; font-size:10px; }
+  th.sorted .arrow { color:var(--accent); }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  td.sym { font-weight:700; position:sticky; left:0; background:#fff; z-index:0; }
+  th.sym { left:0; z-index:2; }
+  tbody tr:hover td { background:#f4f8fd; }
+  .pos { color:var(--good); } .neg { color:var(--bad); }
+  .pill { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:600; }
+  .yes { background:var(--goodbg); color:var(--good); } .no { background:var(--badbg); color:var(--bad); }
+  td.summary { white-space:normal; min-width:320px; max-width:460px; color:#3a4757; }
+  td.err { color:var(--bad); font-weight:600; }
+  .empty { padding:30px; text-align:center; color:var(--muted); }
+  mark { background:#fff2a8; padding:0; }
+  .toslink { cursor:pointer; text-decoration:underline dotted #8aa0bb; text-underline-offset:3px; }
+  .toslink:hover { color:#2e6db4; text-decoration:underline solid; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stock Check <a href="/viewer" target="_blank" style="float:right;font-size:13px;font-weight:600;color:#c9d6e6">Open JSON viewer &#8599;</a><a href="/performance" target="_blank" style="float:right;font-size:13px;font-weight:600;color:#c9d6e6;margin-right:18px">Scan performance &#8599;</a></h1>
+  <p id="subtitle">Is each stock above its 50-day and 200-day moving averages? Runs ma_check.py on this computer.</p>
+</header>
+<main>
+  <section class="panel">
+    <div class="row">
+      <label for="symbols">Tickers</label>
+      <input id="symbols" type="text" placeholder="e.g. NVDA AAPL MSFT TSLA" autocomplete="off">
+      <label for="mode">Check</label>
+      <select id="mode">
+        <option value="ma">Moving averages (50 / 200)</option>
+        <option value="rsi">RSI</option>
+        <option value="breakout">Breakout scan</option>
+      </select>
+      <label class="check ma-only"><input id="onlyAbove" type="checkbox"> Only above both</label>
+      <span class="bo-only">
+        <label for="scanner">Scanner</label>
+        <select id="scanner"><option value="both">Both</option><option value="early">Early warning</option><option value="breakout">Breakouts</option></select>
+        <label for="boMax">Max $</label><input id="boMax" type="number" min="1" value="100" style="width:72px">
+        <label for="boRvol">Min vol x</label><input id="boRvol" type="number" min="0" step="0.1" value="1.5" style="width:64px">
+        <label for="boWithin">Within days</label><input id="boWithin" type="number" min="1" max="20" value="1" style="width:56px">
+      </span>
+      <span class="rsi-only">
+        <label for="period">Period</label>
+        <input id="period" type="number" min="2" max="100" value="14" style="width:64px">
+        <label for="timeframe">Bars</label>
+        <select id="timeframe">
+          <option value="1Day" selected>Daily</option><option value="1Week">Weekly</option>
+          <option value="4Hour">4 hour</option><option value="1Hour">1 hour</option>
+          <option value="30Min">30 min</option><option value="15Min">15 min</option>
+          <option value="5Min">5 min</option><option value="1Min">1 min</option>
+        </select>
+        <label for="only">Show</label>
+        <select id="only">
+          <option value="">All</option><option value="oversold">Oversold only</option>
+          <option value="overbought">Overbought only</option><option value="extreme">Either extreme</option>
+        </select>
+      </span>
+      <button id="run">Run check</button>
+    </div>
+    <div class="row">
+      <label for="tickfile">Load from file</label>
+      <select id="tickfile"><option value="">Loading files...</option></select>
+      <button id="refreshFiles" class="secondary" title="Re-scan the folder for tick_*.json files">Refresh list</button>
+      <span class="hint">Lists tick_*.json files in this folder. Choosing one fills the Tickers box.</span>
+    </div>
+    <div id="status">Enter tickers separated by spaces or commas, then press Run check (or Enter).</div>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search the table..." disabled>
+      <span id="count"></span>
+      <button id="download" class="secondary" disabled>Download JSON</button>
+    </div>
+    <div class="tablewrap"><table id="grid"><thead></thead><tbody><tr><td class="empty">No results yet.</td></tr></tbody></table></div>
+  </section>
+</main>
+
+<script>
+// Column order: what matters most first. type: num | pct | bool | date | text
+const MA_COLS = [
+  {key:"symbol", label:"Symbol", type:"text", cls:"sym"},
+  {key:"price", label:"Price", type:"num", money:true},
+  {key:"above_both", label:"Above both", type:"bool"},
+  {key:"above_50", label:"Above 50", type:"bool"},
+  {key:"above_200", label:"Above 200", type:"bool"},
+  {key:"pct_vs_sma50", label:"% vs 50-day", type:"pct"},
+  {key:"pct_vs_sma200", label:"% vs 200-day", type:"pct"},
+  {key:"sma50", label:"50-day SMA", type:"num", money:true},
+  {key:"sma200", label:"200-day SMA", type:"num", money:true},
+  {key:"sma50_vs_sma200_pct", label:"50 vs 200 %", type:"pct"},
+  {key:"sma50_trend", label:"50-day trend", type:"text"},
+  {key:"sma200_trend", label:"200-day trend", type:"text"},
+  {key:"days_above_sma50", label:"Days > 50", type:"num"},
+  {key:"days_above_sma200", label:"Days > 200", type:"num"},
+  {key:"cross_type", label:"Last cross", type:"text"},
+  {key:"cross_date", label:"Cross date", type:"date"},
+  {key:"high_52w", label:"52w high", type:"num", money:true},
+  {key:"low_52w", label:"52w low", type:"num", money:true},
+  {key:"pct_from_52w_high", label:"% from high", type:"pct"},
+  {key:"pct_from_52w_low", label:"% from low", type:"pct"},
+  {key:"volume_last_day", label:"Volume", type:"num"},
+  {key:"avg_volume_50d", label:"Avg vol 50d", type:"num"},
+  {key:"volume_vs_avg_pct", label:"Vol vs avg %", type:"pct"},
+  {key:"last_close", label:"Last close", type:"num", money:true},
+  {key:"last_close_date", label:"Close date", type:"date"},
+  {key:"price_time", label:"Price time", type:"date"},
+  {key:"summary", label:"Summary", type:"text", cls:"summary"},
+];
+
+const RSI_COLS = [
+  {key:"symbol", label:"Symbol", type:"text", cls:"sym"},
+  {key:"rsi", label:"RSI", type:"num", dec:2},
+  {key:"zone", label:"Zone", type:"text"},
+  {key:"signal", label:"Signal", type:"text"},
+  {key:"rsi_prev", label:"Prev RSI", type:"num", dec:2},
+  {key:"rsi_change", label:"RSI change", type:"pct", plain:true},
+  {key:"rsi_direction", label:"Direction", type:"text"},
+  {key:"bars_in_zone", label:"Bars in zone", type:"num"},
+  {key:"rsi_min_20", label:"20-bar low", type:"num", dec:2},
+  {key:"rsi_max_20", label:"20-bar high", type:"num", dec:2},
+  {key:"price", label:"Price", type:"num", money:true},
+  {key:"price_change_pct", label:"Price chg %", type:"pct"},
+  {key:"bar_time", label:"Bar time", type:"date"},
+  {key:"asset", label:"Type", type:"text"},
+  {key:"period", label:"Period", type:"num"},
+  {key:"timeframe", label:"Bars", type:"text"},
+  {key:"summary", label:"Summary", type:"text", cls:"summary"},
+];
+const BO_COLS = [
+  {key:"symbol", label:"Symbol", type:"text", cls:"sym"},
+  {key:"scanner", label:"Scanner", type:"text"},
+  {key:"grade", label:"Grade", type:"text"},
+  {key:"score", label:"Score", type:"num", dec:1},
+  {key:"price", label:"Price", type:"num", money:true},
+  {key:"pivot", label:"Pivot", type:"num", money:true},
+  {key:"pct_to_pivot", label:"% below pivot", type:"pct", nocolor:true},
+  {key:"resistance", label:"Resistance", type:"num", money:true},
+  {key:"pct_above_resistance", label:"% above res", type:"pct"},
+  {key:"rel_volume", label:"Rel volume", type:"num", dec:2},
+  {key:"vol_trend_10_50", label:"Vol trend 10/50", type:"num", dec:2},
+  {key:"rvol_today", label:"Vol today x", type:"num", dec:2},
+  {key:"breakout_date", label:"Breakout date", type:"date"},
+  {key:"accumulation_score", label:"Accum", type:"num", dec:1},
+  {key:"tightening_score", label:"Tight", type:"num", dec:1},
+  {key:"rs_score", label:"RS score", type:"num", dec:1},
+  {key:"rs_rank", label:"RS rank", type:"num"},
+  {key:"insider_buys", label:"Insider buys", type:"num"},
+  {key:"insider_buy_value", label:"Insider $", type:"num", money:true},
+  {key:"insider_latest", label:"Last insider buy", type:"date"},
+  {key:"pocket_pivot", label:"Pocket pivot", type:"bool"},
+  {key:"ma_stacked", label:"MAs stacked", type:"bool"},
+  {key:"vcp", label:"VCP", type:"bool"},
+  {key:"vcp_depths", label:"VCP pullbacks", type:"text"},
+  {key:"adr_pct", label:"ADR %", type:"num", dec:2},
+  {key:"market_ok", label:"Market OK", type:"bool"},
+  {key:"name", label:"Company", type:"text"},
+  {key:"summary", label:"Summary", type:"text", cls:"summary"},
+];
+let COLS = MA_COLS;
+let rows = [], raw = [], sortKey = null, sortDir = 1;
+const $ = id => document.getElementById(id);
+
+function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+function flatten(r) {
+  const o = Object.assign({}, r);
+  o.cross_type = r.last_cross ? r.last_cross.type : (r.error ? "" : "none in range");
+  o.cross_date = r.last_cross ? r.last_cross.date : "";
+  if (r.error) o.summary = "Error: " + r.error;
+  return o;
+}
+
+function dateValue(s) {           // "mm-dd-yyyy hh:mm" -> sortable number
+  const m = /^(\d{2})-(\d{2})-(\d{4})(?: (\d{2}):(\d{2}))?/.exec(s || "");
+  return m ? Date.UTC(+m[3], +m[1] - 1, +m[2], +(m[4] || 0), +(m[5] || 0)) : null;
+}
+
+function sortValue(r, c) {
+  const v = r[c.key];
+  if (v === null || v === undefined || v === "") return null;
+  if (c.type === "num" || c.type === "pct") return typeof v === "number" ? v : parseFloat(v);
+  if (c.type === "bool") return v ? 1 : 0;
+  if (c.type === "date") return dateValue(v);
+  return String(v).toLowerCase();
+}
+
+function display(r, c) {
+  const v = r[c.key];
+  if (v === null || v === undefined || v === "") return "";
+  if (c.type === "bool") return v ? "Yes" : "No";
+  if (c.type === "pct") return (v > 0 && !c.nocolor ? "+" : "") + Number(v).toFixed(2) + (c.plain ? "" : "%");
+  if (c.type === "num" && c.dec !== undefined) return Number(v).toFixed(c.dec);
+  if (c.type === "num") return c.money ? "$" + Number(v).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})
+                                        : Number(v).toLocaleString();
+  return String(v);
+}
+
+function esc(s) { return s.replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch])); }
+function highlight(text, q) {
+  const t = esc(text);
+  if (!q) return t;
+  const i = text.toLowerCase().indexOf(q);
+  if (i < 0) return t;
+  return esc(text.slice(0, i)) + "<mark>" + esc(text.slice(i, i + q.length)) + "</mark>" + esc(text.slice(i + q.length));
+}
+
+function renderHead() {
+  $("grid").querySelector("thead").innerHTML = "<tr>" + COLS.map(c => {
+    const on = c.key === sortKey;
+    return `<th data-key="${c.key}" class="${c.cls || ""} ${on ? "sorted" : ""}" title="Sort by ${c.label}">${c.label}<span class="arrow">${on ? (sortDir > 0 ? "&#9650;" : "&#9660;") : "&#8693;"}</span></th>`;
+  }).join("") + "</tr>";
+}
+
+function render() {
+  renderHead();
+  const q = $("search").value.trim().toLowerCase();
+  let view = rows.filter(r => !q || COLS.some(c => display(r, c).toLowerCase().includes(q)));
+  if (sortKey) {
+    const c = COLS.find(x => x.key === sortKey);
+    view = view.slice().sort((a, b) => {
+      const x = sortValue(a, c), y = sortValue(b, c);
+      if (x === null && y === null) return 0;
+      if (x === null) return 1;          // blanks always last
+      if (y === null) return -1;
+      return (x < y ? -1 : x > y ? 1 : 0) * sortDir;
+    });
+  }
+  const body = $("grid").querySelector("tbody");
+  if (!rows.length) { body.innerHTML = `<tr><td class="empty" colspan="${COLS.length}">No results yet.</td></tr>`; }
+  else if (!view.length) { body.innerHTML = `<tr><td class="empty" colspan="${COLS.length}">No rows match "${esc(q)}".</td></tr>`; }
+  else {
+    body.innerHTML = view.map(r => r.error
+      ? `<tr><td class="sym">${highlight(r.symbol || "", q)}</td><td class="err" colspan="${COLS.length - 1}">${highlight("Error: " + r.error, q)}</td></tr>`
+      : "<tr>" + COLS.map(c => {
+      const text = display(r, c);
+      let cls = c.cls || "";
+      if (c.type === "num" || c.type === "pct") cls += " num";
+      if (c.type === "pct" && !c.nocolor && typeof r[c.key] === "number") cls += r[c.key] > 0 ? " pos" : r[c.key] < 0 ? " neg" : "";
+      if (c.key === "summary" && r.error) cls += " err";
+      let html = highlight(text, q);
+      if (c.type === "bool" && text) html = `<span class="pill ${r[c.key] ? "yes" : "no"}">${html}</span>`;
+      if ((c.key === "sma50_trend" || c.key === "sma200_trend" || c.key === "rsi_direction") && text) cls += text === "rising" ? " pos" : text === "falling" ? " neg" : "";
+      if (c.key === "zone" && text) html = `<span class="zone zone-${esc(text)}">${html}</span>`;
+      if (c.key === "grade" && text) html = `<span class="grade grade-${esc(text)}">${html}</span>`;
+      if (c.key === "symbol" && text) html = `<span class="toslink" data-sym="${esc(text)}" title="Open ${esc(text)} chart in thinkorswim">${html}</span>`;
+      if (c.key === "scanner" && text) html = text === "breakout" ? "<b>Breakout</b>" : "Early warning";
+      return `<td class="${cls.trim()}">${html}</td>`;
+    }).join("") + "</tr>").join("");
+  }
+  let extra = "";
+  if (COLS === BO_COLS) extra = ` · ${rows.filter(r => r.scanner === "breakout").length} breakouts, ${rows.filter(r => r.scanner === "early").length} early-warning setups`;
+  else if (COLS === MA_COLS) extra = ` · ${rows.filter(r => r.above_both).length} above both averages`;
+  else extra = ` · ${rows.filter(r => r.zone === "overbought").length} overbought, ${rows.filter(r => r.zone === "oversold").length} oversold`;
+  $("count").textContent = rows.length ? `Showing ${view.length} of ${rows.length}${extra}` : "";
+}
+
+$("grid").addEventListener("click", e => {
+  const th = e.target.closest("th");
+  if (!th) return;
+  const key = th.dataset.key;
+  if (sortKey === key) sortDir = -sortDir; else { sortKey = key; sortDir = 1; }
+  render();
+});
+$("search").addEventListener("input", render);
+
+async function run() {
+  const symbols = $("symbols").value.trim();
+  if (!symbols && $("mode").value !== "breakout") { setStatus("Enter at least one ticker.", true); return; }
+  store("ma_symbols", symbols);
+  $("run").disabled = true;
+  const m = $("mode").value;
+  setStatus('<span class="spinner"></span>' + (m === "breakout"
+    ? (symbols ? "Running breakout_scan.py on your tickers..." : "Running breakout_scan.py on the whole market... this can take several minutes (longer the first time, while insider filings are cached).")
+    : "Running " + (m === "rsi" ? "rsi_check.py" : "ma_check.py") + "... this can take a few seconds per batch of tickers."), false, true);
+  try {
+    const mode = $("mode").value;
+    const params = new URLSearchParams({symbols, mode, only_above: $("onlyAbove").checked ? "1" : "0",
+      period: $("period").value, timeframe: $("timeframe").value, only: $("only").value,
+      scanner: $("scanner").value, max_price: $("boMax").value, min_rvol: $("boRvol").value, within: $("boWithin").value});
+    const res = await fetch("/api/check?" + params);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || ("Server error " + res.status));
+    COLS = mode === "rsi" ? RSI_COLS : mode === "breakout" ? BO_COLS : MA_COLS;
+    if (!COLS.some(c => c.key === sortKey)) sortKey = null;
+    raw = data.rows;
+    rows = raw.map(flatten);
+    $("search").disabled = rows.length === 0;
+    $("download").disabled = rows.length === 0;
+    const errs = rows.filter(r => r.error).length;
+    const stamp = new Date().toLocaleString();
+    setStatus(`Done at ${stamp}: ${rows.length} result(s)` + (errs ? `, ${errs} with errors (shown in red)` : "") + ".");
+    render();
+  } catch (e) {
+    setStatus("Error: " + e.message, true);
+  } finally {
+    $("run").disabled = false;
+  }
+}
+
+function setStatus(msg, isError, isHtml) {
+  const el = $("status");
+  el.className = isError ? "error" : "";
+  if (isHtml) el.innerHTML = msg; else el.textContent = msg;
+}
+
+async function loadFileList() {
+  const sel = $("tickfile");
+  try {
+    const res = await fetch("/api/tickfiles");
+    const data = await res.json();
+    const files = data.files || [];
+    sel.innerHTML = files.length
+      ? '<option value="">Choose a tick_*.json file...</option>' + files.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join("")
+      : '<option value="">No tick_*.json files found</option>';
+  } catch (e) {
+    sel.innerHTML = '<option value="">Could not list files</option>';
+  }
+}
+
+$("tickfile").addEventListener("change", async () => {
+  const name = $("tickfile").value;
+  if (!name) return;
+  try {
+    const res = await fetch("/api/tickfile?" + new URLSearchParams({name}));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || ("Server error " + res.status));
+    $("symbols").value = data.tickers.join(" ");
+    store("ma_symbols", $("symbols").value);
+    setStatus(`Loaded ${data.tickers.length} ticker(s) from ${data.name}. Press Run check.`);
+  } catch (e) {
+    setStatus("Error: " + e.message, true);
+  }
+});
+$("refreshFiles").addEventListener("click", loadFileList);
+
+function applyMode() {
+  const m = $("mode").value;
+  document.body.classList.toggle("mode-rsi", m === "rsi");
+  document.body.classList.toggle("mode-breakout", m === "breakout");
+  $("subtitle").textContent = m === "rsi"
+    ? "Relative Strength Index for stocks and crypto (e.g. BTC/USD). Runs rsi_check.py on this computer."
+    : m === "breakout"
+    ? "Early-warning setups and confirmed breakouts. Leave Tickers empty to scan the whole market. Runs breakout_scan.py."
+    : "Is each stock above its 50-day and 200-day moving averages? Runs ma_check.py on this computer.";
+  $("symbols").placeholder = m === "breakout" ? "Leave empty for the whole market, or e.g. NVDA AMD SNDK" : "e.g. NVDA AAPL MSFT TSLA";
+  store("check_mode", $("mode").value);
+}
+$("mode").addEventListener("change", applyMode);
+const savedMode = load("check_mode");
+if (["rsi", "ma", "breakout"].includes(savedMode)) $("mode").value = savedMode;
+applyMode();
+
+$("run").addEventListener("click", run);
+$("symbols").addEventListener("keydown", e => { if (e.key === "Enter") run(); });
+$("download").addEventListener("click", () => {
+  const blob = new Blob(["[\n" + raw.map(r => JSON.stringify(r)).join(",\n") + "\n]\n"], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = (COLS === RSI_COLS ? "rsi_check_" : COLS === BO_COLS ? "breakout_scan_" : "ma_check_") + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+const saved = load("ma_symbols");
+if (saved) $("symbols").value = saved;
+render();
+loadFileList();
+// ---------- click a ticker to open it in thinkorswim ----------
+(function () {
+  const api = (location.protocol === "file:" ? "http://127.0.0.1:8765" : "") + "/api/tos?symbol=";
+  const toast = document.createElement("div");
+  toast.id = "tosToast";
+  toast.style.cssText = "position:fixed;right:18px;bottom:18px;max-width:420px;padding:9px 14px;border-radius:7px;font:13px 'Segoe UI',sans-serif;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:9999;display:none";
+  document.body.appendChild(toast);
+  let hide;
+  function show(msg, ok) {
+    toast.textContent = msg; toast.style.background = ok ? "#1f3a5f" : "#b42318"; toast.style.display = "block";
+    clearTimeout(hide); hide = setTimeout(() => toast.style.display = "none", ok ? 2500 : 6000);
+  }
+  document.addEventListener("click", async e => {
+    const el = e.target.closest(".toslink"); if (!el) return;
+    e.preventDefault(); e.stopPropagation();
+    const sym = el.dataset.sym; if (!sym) return;
+    show("Opening " + sym + " in thinkorswim...", true);
+    try {
+      const res = await fetch(api + encodeURIComponent(sym));
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "server error " + res.status);
+      show(sym + " sent to thinkorswim", true);
+    } catch (err) {
+      show("Could not open " + sym + " in thinkorswim: " + (err.message === "Failed to fetch" ? "ma_web.py isn't running" : err.message), false);
+    }
+  }, true);
+})();
+</script>
+</body>
+</html>

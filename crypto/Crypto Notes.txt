@@ -1,0 +1,95 @@
+Crypto Notes
+
+Example tradfing fee Buys and sells (.25 is the max on Alpaca)
+Trade size	Fee at 0.25%
+$100	$0.25
+$1,000	$2.50
+$10,000	$25.00
+
+I updated crypto_buy_test.py in alpaca\crypto with the new options. The defaults are the simplest, most likely to fill: buy, $100.00, BTC/USD, market order, good till canceled.
+
+
+powershell
+-----------------------------------------------------------------------------
+cd F:\claude\alpaca\crypto
+python crypto_buy_test.py                                   # buy $100 of BTC/USD at market
+python crypto_buy_test.py --ticker ETH --amount 50          # buy $50 of ETH/USD
+python crypto_buy_test.py --side sell                       # sell ALL your BTC at market
+python crypto_buy_test.py --side sell --amount 25           # sell $25 worth
+python crypto_buy_test.py --type limit --limit-pct -1       # buy only if the price dips 1%
+python crypto_buy_test.py --side sell --type stop_limit --stop-pct -5 --limit-pct -5.5   # a stop loss
+python crypto_buy_test.py --status                          # your position + open orders
+python crypto_buy_test.py --cancel-open                     # cancel open orders for that coin
+
+If you want an order to spend an exact amount, use a quantity instead of dollars:
+python crypto_buy_test.py --ticker ETH --qty 0.0358
+
+or a limit order, which the app sizes in coins at your limit price:
+python crypto_buy_test.py --ticker ETH --type limit --limit-pct 0.2 --amount 50
+
+
+To sell all of a coin, give --side sell and the ticker, with no amount. "Everything you hold" is the default for a sell:
+cd F:\claude\alpaca\crypto
+python crypto_buy_test.py --side sell --ticker ETH
+
+That sells all of your ETH at market, so it fills right away, and it asks you to confirm first. Add --yes to skip the question:
+python crypto_buy_test.py --side sell --ticker ETH --yes
+
+-------------------------------------------------------------------------------
+
+Options
+
+Option	Choices	Default
+--side	buy / sell	buy
+--ticker	BTC, ETH/USD, SOLUSD… (BTC becomes BTC/USD)	BTC/USD
+--amount / --qty	dollars, or number of coins	$100 to buy; sell = everything you hold
+--type	market / limit / stop_limit	market
+--limit-price / --limit-pct	exact price, or % from the current price	none (needed for limit and stop_limit)
+--stop-price / --stop-pct	exact trigger price, or % from the current price	none (needed for stop_limit)
+--tif	gtc (stays open until filled or canceled) / ioc (fill now or cancel)	gtc
+--yes	skip the confirmation question	asks first
+
+Help built in:
+
+Before ordering: it shows the current bid and ask, then sums up the order in plain English with warnings. For example: "your limit is below the price, so it waits for a dip", or "your stop is above the price, so it may trigger right away".
+Sizing: limit orders are sized in coins, with your dollar amount converted at your limit price. Amounts are rounded to Alpaca's step sizes, and anything below the minimum order is refused.
+After ordering: market orders wait for the fill. A limit order that hasn't filled is reported as open, with the exact --status and --cancel-open commands to check on it or cancel it.
+Safety: it still only connects to Alpaca's paper account, checks your cash and holdings, and keeps test amounts between $1 and $10,000.
+
+I tested the ticker conversion and rounding here, but this sandbox can't reach Alpaca, so the first real orders will be on your machine. The previous version is in backup\crypto_buy_test_v1.py.
+
+
+------ Buy Indicators -----------------------
+Many stock signals carry over to crypto, but crypto adds a few of its own, and Bitcoin's direction matters more than anything else.
+
+1. Bitcoin's trend comes first. Most coins rise and fall with Bitcoin, which plays the role SPY does for stocks. Buying altcoins works best when BTC/USD is above its 50-day and 200-day averages and making higher highs. When Bitcoin is falling, even strong-looking coins usually follow it down.
+
+2. Strength against Bitcoin. Compare the coin with Bitcoin, not just with the dollar: chart the coin's price divided by Bitcoin's. If that ratio is rising, the coin is outperforming. Leaders against BTC tend to run hardest when the market turns up.
+
+3. The same price and volume signals as stocks
+
+Stacked averages: price above rising 20- and 50-day averages, with the 50-day above the 200-day.
+Breakouts on volume: a break above a range or a 30–90 day high on at least 2× normal volume. Crypto breakouts without volume fail often.
+Tightening ranges: quiet periods with shrinking daily ranges tend to come before big moves.
+RSI 50–70 and rising: momentum without being overbought. Crypto can stay above 70 for a long time in a strong run, though.
+Higher lows: each dip bought at a higher price.
+
+4. Crypto-specific signals. These need data from outside Alpaca:
+
+Futures funding rates and open interest: rising open interest with modest funding means new money coming in. Very high funding means traders are overly leveraged, and a sharp drop often follows.
+Exchange flows: coins moving off exchanges usually means holding, which is bullish. Big deposits onto exchanges can mean selling.
+Stablecoin growth: more USDT and USDC being created means fresh money ready to buy crypto.
+Catalysts: ETF news, big exchange listings, network upgrades and partnerships. Token unlocks (large amounts of new coins released to early investors) are often bearish.
+
+5. Watch-outs
+
+Liquidity: weekends and overnight have thinner trading, so moves can be exaggerated and spreads wider. Check the spread % in crypto_list.py.
+Size: small coins are much more volatile. Many traders stick to the larger, actively traded /USD pairs.
+No trailing stops on Alpaca crypto: use stop-limit orders, and set them a little wider than for stocks.
+
+With your current tools:
+
+Already available: rsi_check.py works on crypto now (python rsi_check.py BTC/USD ETH/USD SOL/USD). crypto_list.py shows each coin's 24h/7d/30d change, volatility and spread.
+Could be built: a crypto version of the breakout scanner in alpaca\crypto, using Alpaca's crypto price data. It would add Bitcoin-trend and strength-vs-Bitcoin checks, stacked averages, volume breakouts, tightening ranges and pocket pivots, and rank all the /USD coins.
+
+Crypto is far more volatile than stocks: 10–20% days happen. Smaller position sizes and stop-limit orders help limit the damage when signals fail. Not financial advice.

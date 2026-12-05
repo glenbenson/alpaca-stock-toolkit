@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock Hub</title>
+<style>
+  :root { --ink:#1b2430; --muted:#5b6675; --line:#dde3ea; --bg:#f3f6fa; --head:#1f3a5f; --head2:#2b4c77; --accent:#2e6db4;
+          --good:#137a3d; --bad:#b42318; --uprow:#e6f5ea; --downrow:#fdeaea; --warn:#a15c00; --card:#fbfcfe; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html, body { height:100%; }
+  body { margin:0; font:14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--ink); background:var(--bg);
+         height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+  a { color:var(--accent); }
+  header.top { background:var(--head); color:#fff; padding:0 18px; flex:none; display:flex; align-items:center; gap:18px; min-height:50px; }
+  header.top h1 { margin:0; font-size:18px; font-weight:650; letter-spacing:.01em; white-space:nowrap; }
+  nav.tabs { display:flex; gap:2px; flex:1; overflow-x:auto; align-self:stretch; }
+  nav.tabs button { background:transparent; border:none; color:#c9d6e6; font:inherit; font-weight:600; padding:0 13px; cursor:pointer;
+                    border-bottom:3px solid transparent; white-space:nowrap; border-radius:0; }
+  nav.tabs button:hover { color:#fff; background:rgba(255,255,255,.06); }
+  nav.tabs button.active { color:#fff; border-bottom-color:#7fb2ee; }
+  .hdr-right { display:flex; align-items:center; gap:10px; white-space:nowrap; }
+  .pill { display:inline-block; padding:2px 9px; border-radius:20px; font-size:12px; font-weight:600; }
+  .pill.open { background:#d8f3e0; color:#0e5a2c; } .pill.closed { background:#e9edf2; color:#3c4a5c; } .pill.err { background:#fde2e0; color:#8b1a10; }
+  .iconbtn { background:transparent; border:1px solid #6d86a8; color:#fff; border-radius:6px; padding:3px 10px; cursor:pointer; font:inherit; font-weight:600; }
+  .iconbtn:hover { background:rgba(255,255,255,.1); }
+  main { flex:1; min-height:0; position:relative; }
+  section.tab { position:absolute; inset:0; padding:12px 18px; display:none; flex-direction:column; gap:10px; overflow:auto; }
+  section.tab.active { display:flex; }
+  section.tab.fill { overflow:hidden; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 14px; flex:none; }
+  .panel.grow { flex:1; min-height:260px; display:flex; flex-direction:column; }
+  .panel h2 { margin:0 0 8px; font-size:15px; color:var(--head); }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .row + .row { margin-top:8px; }
+  label.f { display:flex; flex-direction:column; gap:2px; font-size:12px; font-weight:600; color:var(--muted); }
+  label.c { font-size:13px; display:inline-flex; gap:5px; align-items:center; cursor:pointer; }
+  button { font:inherit; font-weight:600; padding:6px 13px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button.ghost { background:transparent; border-color:transparent; color:var(--accent); padding:4px 8px; }
+  button.danger { background:#fff; color:var(--bad); border-color:#e3a39c; }
+  button.small { padding:3px 9px; font-size:12.5px; }
+  button:disabled { opacity:.5; cursor:default; }
+  input[type=text], input[type=number], input[type=date], input[type=search], select, textarea {
+    font:inherit; padding:5px 8px; border:1px solid #c5ceda; border-radius:6px; background:#fff; color:var(--ink); }
+  input[type=number] { width:90px; }
+  textarea { width:100%; resize:vertical; min-height:44px; font-family:Consolas, monospace; font-size:13px; }
+  .muted { color:var(--muted); } .small { font-size:12.5px; }
+  .pos { color:var(--good); } .neg { color:var(--bad); }
+  .status { font-size:13px; color:var(--muted); }
+  .status.error { color:var(--bad); font-weight:600; }
+  .spinner { display:inline-block; width:12px; height:12px; border:2px solid #c5ceda; border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; vertical-align:-2px; margin-right:6px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .seg { display:inline-flex; border:1px solid var(--accent); border-radius:7px; overflow:hidden; }
+  .seg button { border:none; border-radius:0; background:#fff; color:var(--accent); padding:5px 12px; }
+  .seg button.on { background:var(--accent); color:#fff; }
+  .subtabs { display:flex; gap:4px; border-bottom:1px solid var(--line); flex:none; }
+  .subtabs button { background:transparent; color:var(--muted); border:none; border-bottom:3px solid transparent; border-radius:0; padding:6px 12px; }
+  .subtabs button.on { color:var(--head); border-bottom-color:var(--accent); }
+  .sub { display:none; flex-direction:column; gap:10px; flex:1; min-height:0; }
+  .sub.on { display:flex; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:7px 10px; background:var(--card); }
+  .card .k { font-size:11.5px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.02em; }
+  .card .v { font-size:18px; font-weight:700; margin-top:1px; font-variant-numeric:tabular-nums; }
+  .card .s { font-size:11.5px; color:var(--muted); }
+  .joblog { font-family:Consolas, monospace; font-size:12px; background:#0f1b2b; color:#cfe0f5; border-radius:6px; padding:6px 10px;
+            max-height:140px; overflow:auto; white-space:pre-wrap; display:none; }
+  .joblog.on { display:block; }
+  details.adv summary { cursor:pointer; font-weight:600; font-size:13px; color:var(--head); margin-top:6px; }
+  .grid-form { display:flex; flex-wrap:wrap; gap:10px 14px; margin-top:8px; }
+  .note { font-size:12px; color:var(--muted); }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { border:1px solid #c5ceda; background:#fff; color:#34445a; border-radius:20px; padding:3px 11px; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .chip.on { background:#e3eefb; border-color:var(--accent); color:var(--accent); }
+
+  /* ---- data table ---- */
+  .dt { display:flex; flex-direction:column; flex:1; min-height:0; }
+  .dt-bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:6px; flex:none; }
+  .dt-bar input[type=search] { width:200px; }
+  .dt-count { font-size:12.5px; color:var(--muted); flex:1; min-width:140px; }
+  .dt-wrap { overflow:auto; flex:1; min-height:120px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .dt table { border-collapse:separate; border-spacing:0; width:max-content; min-width:100%; }
+  .dt th, .dt td { padding:5px 9px; border-bottom:1px solid var(--line); white-space:nowrap; text-align:left; max-width:420px; overflow:hidden; text-overflow:ellipsis; }
+  .dt thead th { position:sticky; top:0; background:#eef2f7; font-size:12px; color:#34445a; cursor:pointer; user-select:none; z-index:2; }
+  .dt thead tr.filters th { top:29px; background:#f6f8fb; cursor:default; padding:3px 5px; }
+  .dt thead tr.filters input { width:100%; min-width:60px; padding:2px 5px; font-size:12px; }
+  .dt thead th:hover { background:#e1e8f1; }
+  .dt th.drag-over { box-shadow:inset 3px 0 0 var(--accent); }
+  .dt th .arrow { color:#9aa7b8; margin-left:4px; font-size:10px; }
+  .dt th.sorted .arrow { color:var(--accent); }
+  .dt td.num, .dt th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .dt td.long { min-width:200px; max-width:480px; }
+  .dt td.first, .dt th.first { position:sticky; left:0; z-index:1; background:inherit; box-shadow:inset -1px 0 0 var(--line); }
+  .dt thead th.first { z-index:3; background:#eef2f7; }
+  .dt tbody tr { background:#fff; }
+  .dt tbody tr:hover { background:#f5f8fc; }
+  .dt tbody tr.up { background:var(--uprow); } .dt tbody tr.down { background:var(--downrow); }
+  .dt tbody tr.up:hover { background:#d9efdf; } .dt tbody tr.down:hover { background:#f9dcdc; }
+  .dt td.sym { font-weight:700; }
+  .dt .empty { padding:28px; text-align:center; color:var(--muted); white-space:normal; }
+  .dt mark { background:#fff2a8; padding:0; }
+  .dt .more { text-align:center; padding:8px; }
+  .yes { background:#d8f3e0; color:#0e5a2c; } .no { background:#eef0f3; color:#56606c; }
+  .pillv { display:inline-block; padding:0 7px; border-radius:10px; font-size:12px; font-weight:600; }
+  .gradeA { background:#d8f3e0; color:#0e5a2c; } .gradeB { background:#e3eefb; color:#1d4f8a; } .gradeC { background:#f1f1f1; color:#555; }
+  .istar { color:#d4a000; margin-right:4px; }
+  .toslink { cursor:pointer; text-decoration:underline dotted #8aa0bb; text-underline-offset:3px; }
+  .toslink:hover { color:var(--accent); text-decoration:underline solid; }
+  .lk { cursor:pointer; color:#8aa0bb; margin-left:5px; font-size:11px; text-decoration:none; }
+  .lk:hover { color:var(--accent); }
+  .colmenu { position:absolute; z-index:50; background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 28px rgba(0,0,0,.18);
+             padding:8px; max-height:60vh; overflow:auto; min-width:240px; }
+  .colmenu label { display:flex; gap:6px; align-items:center; padding:2px 4px; font-size:13px; cursor:pointer; border-radius:4px; }
+  .colmenu label:hover { background:#f0f4f9; }
+  .colmenu .cm-head { display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap; }
+
+  /* ---- dialogs, toast ---- */
+  #lkVline { position:absolute; width:14px; z-index:5; cursor:ew-resize; touch-action:none; outline:none; }
+  #lkVline .vl-line { position:absolute; left:6.5px; width:1px; top:0; bottom:0; background:#1f5fbf; opacity:.85; }
+  #lkVline:focus .vl-line, #lkVline.drag .vl-line { opacity:1; box-shadow:0 0 0 1px rgba(31,95,191,.25); }
+  #lkVline .vl-grip { position:absolute; left:-4px; top:-2px; width:22px; height:18px; border-radius:4px; background:#1f5fbf; color:#fff; font-size:13px; line-height:18px; text-align:center; user-select:none; }
+  #lkVline .vl-tag { position:absolute; top:-2px; white-space:nowrap; background:#1f5fbf; color:#fff; font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:4px; pointer-events:none; }
+  #lkVline .vl-dot { position:absolute; left:2px; width:10px; height:10px; border-radius:50%; background:#1f5fbf; border:2px solid #fff; box-sizing:border-box; pointer-events:none; }
+  dialog.modal { width:min(900px, 94vw); max-height:88vh; border:none; border-radius:10px; padding:0; box-shadow:0 12px 40px rgba(0,0,0,.3); }
+  dialog.modal::backdrop { background:rgba(20,30,45,.45); }
+  .mhead { background:var(--head); color:#fff; padding:11px 18px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .mhead h2 { margin:0; font-size:16px; }
+  .mhead button { background:transparent; border:1px solid #c9d6e6; color:#fff; padding:3px 10px; }
+  .mbody { padding:8px 20px 18px; overflow:auto; max-height:calc(88vh - 50px); }
+  .mbody h3 { margin:14px 0 6px; font-size:14.5px; color:var(--head); border-bottom:1px solid var(--line); padding-bottom:3px; }
+  .mbody dl { margin:0; display:grid; grid-template-columns:190px 1fr; gap:5px 14px; }
+  .mbody dt { font-weight:700; font-size:13px; } .mbody dd { margin:0; font-size:13px; color:#33404f; }
+  .mbody p, .mbody li { font-size:13px; color:#33404f; }
+  .mbody table.help { border-collapse:collapse; width:100%; font-size:13px; }
+  .mbody table.help td { border-bottom:1px solid var(--line); padding:4px 8px; vertical-align:top; }
+  .mbody table.help tr.group td { background:#eef2f7; font-weight:700; color:var(--head); }
+  pre.json { background:#f6f8fb; border:1px solid var(--line); border-radius:6px; padding:10px; font-size:12.5px; white-space:pre-wrap; word-break:break-word; }
+  #toast { position:fixed; right:18px; bottom:18px; max-width:440px; padding:9px 14px; border-radius:7px; font-size:13px; color:#fff;
+           box-shadow:0 6px 20px rgba(0,0,0,.25); z-index:9999; display:none; }
+
+  /* ---- specific tabs ---- */
+  .chart { width:100%; height:300px; display:block; }
+  .lookup-head { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+  .lookup-head .sym { font-size:24px; font-weight:750; }
+  .lookup-head .px { font-size:22px; font-weight:700; }
+  .maset { display:inline-flex; align-items:center; gap:4px; }
+  .maset input { width:64px; } .maset select { padding:4px 4px; }
+  .maset i { display:inline-block; width:14px; height:4px; border-radius:2px; }
+  .range52 { position:relative; height:8px; background:linear-gradient(90deg,#f3b8b2,#e9edf2 50%,#a9dcb9); border-radius:4px; margin:8px 0 2px; }
+  .range52 i { position:absolute; top:-4px; width:4px; height:16px; background:var(--head); border-radius:2px; }
+  .wl-layout { display:grid; grid-template-columns:260px 1fr; gap:10px; min-height:0; flex:1; }
+  .wl-list { overflow:auto; }
+  .wl-list div { padding:6px 10px; border-radius:6px; cursor:pointer; display:flex; justify-content:space-between; }
+  .wl-list div:hover { background:#f0f4f9; } .wl-list div.on { background:#e3eefb; color:var(--accent); font-weight:700; }
+  .drop { border:2px dashed #b9c6d6; border-radius:8px; padding:10px; text-align:center; color:var(--muted); font-size:13px; }
+  .drop.over { border-color:var(--accent); background:#eef5fd; }
+  .break table { width:100%; border-collapse:collapse; font-size:13px; }
+  .break th, .break td { padding:4px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  .break td.num, .break th.num { text-align:right; font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Stock Hub</h1>
+  <nav class="tabs" id="tabs">
+    <button data-tab="account">Account</button>
+    <button data-tab="breakout">Breakout Scanner</button>
+    <button data-tab="insider">Insider Trades</button>
+    <button data-tab="check">Stock Check</button>
+    <button data-tab="lookup">Ticker Lookup</button>
+    <button data-tab="ipo">IPOs</button>
+    <button data-tab="watch">Watchlists</button>
+    <button data-tab="viewer">JSON Viewer</button>
+  </nav>
+  <div class="hdr-right">
+    <span id="mkt" class="pill closed" title="US stock market status from Alpaca">Market ...</span>
+    <a class="iconbtn" href="/options" target="_blank" style="text-decoration:none" title="Options chains (opens in a new tab)">Options &#8599;</a>
+    <a class="iconbtn" href="/news" target="_blank" style="text-decoration:none" title="News Scanner (opens in a new tab)">News &#8599;</a>
+    <button class="iconbtn" id="helpBtn" title="Explain this tab">? Help</button>
+    <button class="iconbtn" id="setBtn" title="Settings">&#9881;</button>
+  </div>
+</header>
+<main>
+
+<!-- ================= ACCOUNT ================= -->
+<section class="tab" id="tab-account">
+  <div class="panel">
+    <div class="row">
+      <h2 style="margin:0">Alpaca paper account</h2>
+      <label class="c">History <select id="acDays"><option value="7">1 week</option><option value="30" selected>1 month</option><option value="90">3 months</option><option value="365">1 year</option></select></label>
+      <button id="acRefresh" class="secondary small">Refresh</button>
+      <span id="acStatus" class="status"></span>
+    </div>
+  </div>
+  <div class="panel"><div class="cards" id="acCards"></div></div>
+  <div class="panel"><h2>Equity over time</h2><canvas id="acChart" class="chart" style="height:220px"></canvas><div id="acChartNote" class="note"></div></div>
+  <div class="panel grow" style="min-height:220px"><h2>Positions</h2><div id="acPositions" class="dt"></div></div>
+  <div class="panel grow" style="min-height:200px"><h2>Open orders</h2><div id="acOpen" class="dt"></div></div>
+  <div class="panel grow" style="min-height:200px"><h2>Recent closed orders</h2><div id="acClosed" class="dt"></div></div>
+  <div class="panel grow" style="min-height:200px"><h2>Recent account activity</h2><div id="acAct" class="dt"></div></div>
+  <div class="panel"><h2>Account details</h2><div class="cards" id="acFlags"></div></div>
+</section>
+
+<!-- ================= BREAKOUT ================= -->
+<section class="tab fill" id="tab-breakout">
+  <div class="subtabs" id="boSubs">
+    <button data-sub="bo-run" class="on">Run a scan</button>
+    <button data-sub="bo-results">Scan results</button>
+    <button data-sub="bo-perf">Performance</button>
+    <button data-sub="bo-hist">History</button>
+  </div>
+
+  <div class="sub on" id="bo-run" style="overflow:auto">
+    <div class="panel">
+      <h2>Breakout &amp; early-warning scanner</h2>
+      <div class="row">
+        <label class="f">Look for<select id="boMode"><option value="both">Both lists</option><option value="early">Early warning only</option><option value="breakout">Breakouts only</option></select></label>
+        <label class="f">Min price $<input id="boMinP" type="number" value="5" step="1"></label>
+        <label class="f">Max price $<input id="boMaxP" type="number" value="100" step="1"></label>
+        <label class="f">Min $ volume/day (millions)<input id="boMinDV" type="number" value="10" step="1"></label>
+        <label class="f">Max results<input id="boTop" type="number" value="50" step="10"></label>
+        <label class="f">Min score<input id="boMinScore" type="number" value="60" step="5"></label>
+      </div>
+      <div class="row">
+        <label class="f" style="flex:1">Tickers to scan (leave empty to scan the whole market)
+          <div class="row" style="margin:0"><select class="tsrc" data-target="boSyms"></select></div>
+          <textarea id="boSyms" placeholder="e.g. NVDA, AAPL, MSFT  (empty = whole market, takes several minutes)"></textarea></label>
+      </div>
+      <details class="adv"><summary>Advanced settings</summary>
+        <div class="grid-form">
+          <label class="f">Within % of pivot<input id="boPivot" type="number" value="10"></label>
+          <label class="f">Min tightening<input id="boTight" type="number" value="60"></label>
+          <label class="f">Min accumulation<input id="boAccum" type="number" value="50"></label>
+          <label class="f">Volume before breakout<select id="boVol"><option value="dryup">Drying up</option><option value="rising">Rising</option><option value="ignore">Ignore</option></select></label>
+          <label class="f">Market average (SPY)<select id="boMkt"><option>20</option><option selected>50</option><option>200</option></select></label>
+          <label class="f">Resistance<select id="boRes"><option value="auto">Auto</option><option value="range">Recent range</option><option value="20">20-day high</option><option value="50">50-day high</option><option value="252">52-week high</option></select></label>
+          <label class="f">Min breakout volume (x avg)<input id="boRvol" type="number" value="1.5" step="0.1"></label>
+          <label class="f">Breakout in last N days<input id="boWithin" type="number" value="1"></label>
+          <label class="f">Insider look-back days<input id="boInsDays" type="number" value="30"></label>
+          <label class="c"><input type="checkbox" id="boSkipWeak"> Skip early list in a weak market</label>
+          <label class="c"><input type="checkbox" id="boNoIns"> Skip insider check (faster)</label>
+          <label class="c"><input type="checkbox" id="boEtf"> Include ETFs</label>
+          <label class="f" title="Average daily range: skip stocks that move less than this % a day">Min daily range %<input id="boAdr" type="number" value="0" step="0.5"></label>
+          <label class="c" title="Only price > 10 EMA > 21 EMA > 50 > 200 with rising averages"><input type="checkbox" id="boReqStack"> Require stacked averages</label>
+          <label class="c" title="Only stocks with a volatility contraction pattern"><input type="checkbox" id="boReqVcp"> Require VCP</label>
+          <label class="c" title="Only stocks with a pocket pivot in the last 10 days"><input type="checkbox" id="boReqPp"> Require pocket pivot</label>
+          <label class="c" title="Normally +5 points each for a pocket pivot, stacked averages and a VCP"><input type="checkbox" id="boNoSetup"> No setup bonus points</label>
+        </div>
+      </details>
+      <div class="row" style="margin-top:10px">
+        <button id="boRun">Run scan</button>
+        <button id="boCancel" class="danger" hidden>Cancel</button>
+        <button id="boDefaults" class="ghost">Reset to defaults</button>
+        <span id="boStatus" class="status"></span>
+      </div>
+      <div id="boLog" class="joblog"></div>
+      <p class="note">A whole-market scan reads about a year of prices for thousands of stocks and can take 5-15 minutes. Results are saved as bo_YYYY-MM-DD_HH-mm_scan.json and open in the Scan results tab.</p>
+    </div>
+  </div>
+
+  <div class="sub" id="bo-results">
+    <div class="panel">
+      <div class="row">
+        <label class="c">Scan file <select id="boFile"></select></label>
+        <button id="boFileReload" class="secondary small" title="Re-read the list of scan files">&#8635;</button>
+        <div class="seg" id="boListSeg"><button data-v="" class="on">All</button><button data-v="early">Early warning</button><button data-v="breakout">Breakouts</button></div>
+        <button id="boToPerf" class="secondary small">Check performance of this scan &#8594;</button>
+        <span id="boFileInfo" class="status"></span>
+      </div>
+    </div>
+    <div class="panel grow"><div id="boTable" class="dt"></div></div>
+  </div>
+
+  <div class="sub" id="bo-perf">
+    <div class="panel">
+      <div class="row">
+        <label class="c">Scan file <select id="pfFile"></select></label>
+        <label class="c">Scan date <input id="pfDate" type="date"></label>
+        <label class="c">Price column <select id="pfCol"></select></label>
+        <label class="c">$ per stock <input id="pfDollars" type="number" value="1000" step="100"></label>
+        <button id="pfGo">Get current prices</button>
+        <label class="c"><input type="checkbox" id="pfAuto"> Auto-refresh 60 s</label>
+        <span id="pfStatus" class="status"></span>
+      </div>
+    </div>
+    <div class="panel" id="pfSummary" hidden>
+      <div class="cards" id="pfCards"></div>
+      <details class="adv"><summary>Breakdown by scanner, grade, score, insider buying, volume, market and setup signals</summary><div class="break" id="pfBreak"></div></details>
+    </div>
+    <div class="panel grow"><div id="pfTable" class="dt"></div></div>
+  </div>
+
+  <div class="sub" id="bo-hist">
+    <div class="panel">
+      <div class="row">
+        <h2 style="margin:0">How past scans did</h2>
+        <label class="c">Check after (trading days) <input id="hsH" type="text" value="1 5 10 20" style="width:110px"></label>
+        <label class="c"><input type="checkbox" id="hsAll"> Count every appearance (not just the first)</label>
+        <button id="hsRun">Run history check</button>
+        <span id="hsStatus" class="status"></span>
+      </div>
+      <p class="note">Goes through every saved bo_ scan file, buys each pick at its scan-day close, and measures the return after each number of trading days, compared with SPY. Groups that keep beating SPY are the signals worth trusting.</p>
+    </div>
+    <div class="panel grow"><h2>By group</h2><div id="hsSummary" class="dt"></div></div>
+    <div class="panel grow"><h2>Every pick</h2><div id="hsPicks" class="dt"></div></div>
+  </div>
+</section>
+
+<!-- ================= INSIDER ================= -->
+<section class="tab fill" id="tab-insider">
+  <div class="panel">
+    <div class="row">
+      <div class="seg" id="inMode"><button data-v="all" class="on">All insider activity</button><button data-v="tickers">My tickers</button><button data-v="file">Open a saved file</button></div>
+      <span class="note" id="inModeNote"></span>
+    </div>
+    <div class="row" id="inRowAll">
+      <label class="f">Last N days<input id="inDays" type="number" min="1" max="90" value="7"></label>
+      <button class="ghost small" id="inSaveDays" title="Remember this number of days for next time">Save as default</button>
+    </div>
+    <div class="row" id="inRowTick" hidden>
+      <label class="f" style="flex:1">Tickers
+        <div class="row" style="margin:0"><select class="tsrc" data-target="inSyms"></select></div>
+        <textarea id="inSyms" placeholder="NVDA, AAPL, TSLA"></textarea></label>
+      <label class="f">Last N days<input id="inDaysT" type="number" min="1" max="1825" value="90"></label>
+      <button class="ghost small" id="inSaveDaysT">Save as default</button>
+    </div>
+    <div class="row" id="inRowFile" hidden>
+      <label class="c">File <select id="inFile"></select></label>
+      <button class="secondary small" id="inFileLoad">Open</button>
+      <span class="note">or drop an insider .json file anywhere on this tab</span>
+    </div>
+    <div class="row" id="inRowOpts">
+      <label class="f">Trade types<select id="inCodes"><option value="P S">Buys and sells</option><option value="P">Buys only</option><option value="S">Sells only</option><option value="ALL">Everything (grants, options, gifts...)</option></select></label>
+      <label class="f">Min trade $<input id="inMin" type="number" value="0" step="10000" style="width:110px"></label>
+      <label class="c"><input type="checkbox" id="inNoPlan"> Skip pre-planned (10b5-1) trades</label>
+      <button id="inRun">Find insider trades</button>
+      <button id="inCancel" class="danger" hidden>Cancel</button>
+      <span id="inStatus" class="status"></span>
+    </div>
+    <div id="inLog" class="joblog"></div>
+  </div>
+  <div class="panel" id="inResultsBar" hidden>
+    <div class="row">
+      <span class="small" style="font-weight:600">Show:</span>
+      <div class="seg" id="inView"><button data-v="trades" class="on">Every trade</button><button data-v="company">By company</button><button data-v="cluster">Cluster buys</button><button data-v="people">By insider</button></div>
+      <span class="small" style="font-weight:600;margin-left:8px">Filter:</span>
+      <div class="chips" id="inChips">
+        <span class="chip" data-f="buys">Buys</span><span class="chip" data-f="sells">Sells</span>
+        <span class="chip" data-f="execs">Officers &amp; directors</span><span class="chip" data-f="ceo">CEO / CFO</span>
+        <span class="chip" data-f="owners">10% owners</span><span class="chip" data-f="noplan">No 10b5-1</span>
+        <span class="chip" data-f="common">Common stock only</span><span class="chip" data-f="big">$1M+</span>
+      </div>
+      <button class="secondary small" id="inSave">Save to folder</button>
+    </div>
+    <div class="cards" id="inCards" style="margin-top:8px"></div>
+  </div>
+  <div class="panel grow"><div id="inTable" class="dt"></div></div>
+</section>
+
+<!-- ================= STOCK CHECK ================= -->
+<section class="tab fill" id="tab-check">
+  <div class="panel">
+    <div class="row">
+      <div class="seg" id="ckMode"><button data-v="ma" class="on">Moving averages (50 / 200 day)</button><button data-v="rsi">RSI</button></div>
+    </div>
+    <div class="row">
+      <label class="f" style="flex:1">Tickers
+        <div class="row" style="margin:0"><select class="tsrc" data-target="ckSyms"></select></div>
+        <textarea id="ckSyms" placeholder="NVDA, AAPL, MSFT (crypto like BTC/USD works for RSI)"></textarea></label>
+    </div>
+    <div class="row" id="ckMaOpts"><label class="c"><input type="checkbox" id="ckOnlyAbove"> Only stocks above both averages</label></div>
+    <div class="row" id="ckRsiOpts" hidden>
+      <label class="f">Period<input id="ckPeriod" type="number" value="14"></label>
+      <label class="f">Bars<select id="ckTf"><option>1Day</option><option>1Week</option><option>4Hour</option><option>1Hour</option><option>30Min</option><option>15Min</option><option>5Min</option><option>1Min</option></select></label>
+      <label class="f">Overbought<input id="ckOb" type="number" value="70"></label>
+      <label class="f">Oversold<input id="ckOs" type="number" value="30"></label>
+      <label class="f">Show<select id="ckOnly"><option value="">All</option><option value="overbought">Overbought only</option><option value="oversold">Oversold only</option><option value="extreme">Either</option></select></label>
+    </div>
+    <div class="row"><button id="ckRun">Check</button><span id="ckStatus" class="status"></span></div>
+  </div>
+  <div class="panel grow"><div id="ckTable" class="dt"></div></div>
+</section>
+
+<!-- ================= LOOKUP ================= -->
+<section class="tab" id="tab-lookup">
+  <div class="panel">
+    <div class="row">
+      <input id="lkSym" type="text" placeholder="Ticker, e.g. NVDA" style="width:150px;text-transform:uppercase">
+      <button id="lkGo">Look up</button>
+      <span id="lkStatus" class="status"></span>
+      <span style="flex:1"></span>
+      <span id="lkRecent" class="chips"></span>
+    </div>
+  </div>
+  <div id="lkBody" hidden style="display:flex;flex-direction:column;gap:10px">
+    <div class="panel">
+      <div class="lookup-head">
+        <span class="sym" id="lkH">-</span><span id="lkName" class="muted"></span>
+        <span class="px" id="lkPx"></span><span id="lkChg"></span><span class="note" id="lkPxT"></span>
+        <span style="flex:1"></span>
+        <button class="secondary small" id="lkTos">Open in thinkorswim</button>
+        <button class="secondary small" id="lkAddWl">Add to watchlist</button>
+      </div>
+      <div class="row small" id="lkLinks" style="margin-top:4px"></div>
+    </div>
+    <div class="panel"><div class="cards" id="lkCards"></div>
+      <div style="max-width:520px;margin-top:10px"><div class="small muted">52-week range</div><div class="range52"><i id="lkRangeDot"></i></div>
+        <div class="row small muted" style="justify-content:space-between;margin:0"><span id="lkLo"></span><span id="lkHi"></span></div></div>
+    </div>
+    <div class="panel">
+      <div class="row"><h2 style="margin:0">Price chart</h2>
+        <div class="seg" id="lkRange"><button data-v="1d" title="Today (or the last trading day), 5-minute bars">1D</button><button data-v="5d" title="Last 5 trading days, 15-minute bars">5D</button><button data-v="2w" title="Last 2 weeks (10 trading days), 30-minute bars">2W</button><button data-v="1m" title="Last month (21 trading days), 30-minute bars">1M</button><button data-v="63">3M</button><button data-v="126">6M</button><button data-v="252" class="on">1Y</button><button data-v="504">2Y</button><button data-v="99999">All</button></div>
+        <button class="secondary small" id="lkMaToggle" title="Show or hide the moving-average trend lines">Hide trend lines</button>
+        <button class="secondary small" id="lkArrowToggle" title="Show or hide the green/red crossover arrows">Hide arrows</button>
+        <button class="secondary small" id="lkSimBtn" title="Test the arrows as signals: buy at each green arrow, sell at the next red arrow, and list every trade">Show results</button>
+        <button class="secondary small" id="lkPlineToggle" title="A horizontal line you can drag up and down to see where the price touches it">Show line 1</button>
+        <button class="secondary small" id="lkPline2Toggle" title="A second draggable line, e.g. to mark a low and a high">Show line 2</button>
+        <button class="secondary small" id="lkVlineToggle" title="A vertical line you can drag left and right; it runs down through the RSI chart so you can line the two up and read both at the same bar">Show slider</button>
+        <button class="secondary small" id="lkRsiToggle" title="Show or hide the RSI chart under the price chart">Hide RSI</button>
+        <span class="small" style="font-weight:600;margin-left:6px">Trend lines:</span>
+        <span id="lkMaSet" class="row" style="gap:12px"></span>
+        <button class="ghost small" id="lkMaReset" title="Back to 50 and 200-day simple averages">Reset</button>
+        <input type="checkbox" id="lkCross" hidden>
+        <span class="small" id="lkCrossLbl" style="font-weight:600;margin-left:6px" title="Which two trend lines the arrows watch for crossovers">Arrows for:</span>
+        <select id="lkCrossPair" title="Which two trend lines to watch for crossovers">
+          <option value="auto">two fastest lines</option><option value="0-1">line 1 × line 2</option><option value="0-2">line 1 × line 3</option><option value="1-2">line 2 × line 3</option>
+        </select></div>
+      <div id="lkStack" style="position:relative">
+      <div id="lkVline" hidden tabindex="0" title="Drag left or right to line up the price and RSI charts. Arrow keys move one bar (Shift = 10 bars). Double-click to jump to the latest bar.">
+        <div class="vl-line"></div><div class="vl-grip">&#8596;</div><div class="vl-tag" id="lkVtag"></div><div class="vl-dot" id="lkVdot1"></div><div class="vl-dot" id="lkVdot2"></div></div>
+      <div style="position:relative">
+        <canvas id="lkChart" class="chart"></canvas>
+        <canvas id="lkOverlay" style="position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none"></canvas>
+      </div>
+      <div class="note" id="lkPlineNote"></div>
+      <div class="note" id="lkChartNote"></div>
+      <div class="row" id="lkRsiRow" style="margin-top:10px;gap:8px"><b style="color:var(--head);font-size:14px">RSI</b>
+        <label class="c" title="Number of bars (days on 3M and longer, 5-, 15- or 30-minute bars on 1D / 5D / 2W / 1M)">period <input id="lkRsiN" type="number" min="2" max="100" value="14" style="width:64px"></label>
+        <span class="note" id="lkRsiNote"></span></div>
+      <canvas id="lkRsi" class="chart" style="height:130px"></canvas>
+      </div>
+    </div>
+    <div class="panel" style="min-height:180px;display:flex;flex-direction:column"><h2>Times it showed up in your breakout scans</h2><div id="lkScans" class="dt"></div></div>
+    <div class="panel" style="min-height:220px;display:flex;flex-direction:column">
+      <div class="row"><h2 style="margin:0">Insider trades</h2>
+        <label class="c">Last <input id="lkInsDays" type="number" value="180" style="width:70px"> days</label>
+        <button class="secondary small" id="lkIns">Load insider trades</button><span id="lkInsStatus" class="status"></span></div>
+      <div id="lkInsTable" class="dt" style="margin-top:6px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= IPO ================= -->
+<section class="tab fill" id="tab-ipo">
+  <div class="panel">
+    <div class="row">
+      <label class="f">Next N days<input id="ipDays" type="number" value="14"></label>
+      <label class="f">Also recent IPOs (last N days)<input id="ipRecent" type="number" value="30"></label>
+      <label class="f">Min deal size ($M)<input id="ipMin" type="number" value="0"></label>
+      <label class="f">Exchange<select id="ipEx"><option value="">Any</option><option>NASDAQ</option><option>NYSE</option></select></label>
+      <label class="c"><input type="checkbox" id="ipFiled"> Include filed (no date yet)</label>
+      <button id="ipRun">Get IPO calendar</button>
+      <span id="ipStatus" class="status"></span>
+    </div>
+    <p class="note">Dates are estimates and often slip. Recent IPOs show the offer price, first-day jump and the move since.</p>
+  </div>
+  <div class="panel grow"><div id="ipTable" class="dt"></div></div>
+</section>
+
+<!-- ================= WATCHLISTS ================= -->
+<section class="tab fill" id="tab-watch">
+  <div class="wl-layout">
+    <div class="panel" style="display:flex;flex-direction:column;min-height:0">
+      <div class="row"><h2 style="margin:0;flex:1">Watchlists</h2><button class="small" id="wlNew">+ New</button></div>
+      <div class="wl-list" id="wlList" style="margin-top:8px;flex:1"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="secondary small" id="wlImpAlp">Import from Alpaca</button>
+        <button class="secondary small" id="wlImpTick">Import tick_ files</button>
+      </div>
+    </div>
+    <div class="panel" style="display:flex;flex-direction:column;min-height:0;gap:8px">
+      <div class="row"><input id="wlName" type="text" style="font-weight:700;width:260px" placeholder="Watchlist name">
+        <span id="wlCount" class="muted small"></span><span style="flex:1"></span>
+        <button class="danger small" id="wlDel">Delete</button></div>
+      <label class="f">Tickers (comma, space or one per line)<textarea id="wlTickers" style="min-height:120px"></textarea></label>
+      <div class="row">
+        <button id="wlSave">Save</button>
+        <button class="secondary small" id="wlFile">Save as tick_ file in folder</button>
+        <span id="wlStatus" class="status"></span>
+      </div>
+      <div class="row small"><b>Use this list in:</b>
+        <button class="ghost small" data-send="check">Stock Check</button>
+        <button class="ghost small" data-send="insider">Insider Trades</button>
+        <button class="ghost small" data-send="breakout">Breakout Scanner</button>
+        <button class="ghost small" data-send="quote">Quick quotes below</button>
+      </div>
+      <div class="dt" id="wlQuotes" style="min-height:200px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= JSON VIEWER ================= -->
+<section class="tab fill" id="tab-viewer">
+  <div class="panel">
+    <div class="row">
+      <button id="jvPick">Open JSON file...</button><input id="jvFileIn" type="file" accept=".json,application/json" hidden>
+      <label class="c">or from the folder <select id="jvFolder"><option value="">choose...</option></select></label>
+      <label class="c" id="jvSectionWrap" hidden>Section <select id="jvSection"></select></label>
+      <span id="jvInfo" class="status">Drop a .json file anywhere on this tab.</span>
+    </div>
+  </div>
+  <div class="panel grow"><div id="jvTable" class="dt"></div></div>
+</section>
+</main>
+
+<dialog class="modal" id="modal"><div class="mhead"><h2 id="mTitle"></h2><button id="mClose">Close &#10005;</button></div><div class="mbody" id="mBody"></div></dialog>
+<div id="toast"></div>
+<script>
+"use strict";
+// =====================================================================
+//  basics
+// =====================================================================
+const $ = id => document.getElementById(id);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const store = {
+  get(k, d = null) { try { const v = localStorage.getItem("hub:" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("hub:" + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem("hub:" + k); } catch (e) {} },
+};
+const TICKER_RE = /^[A-Z][A-Z0-9.\-]{0,9}(\/[A-Z]{2,5})?$/;
+function parseTickers(text) {
+  return [...new Set(String(text || "").toUpperCase().split(/[\s,;"'\[\]]+/).filter(t => TICKER_RE.test(t)))];
+}
+const pad = n => String(n).padStart(2, "0");
+function mdy(d) { return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${d.getFullYear()}`; }
+function mdyhm(d) { return `${mdy(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function todayIso() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function isoFromAny(s) {          // "11-27-2026 00:00" / "2026-11-27..." -> "2026-11-27"
+  if (typeof s !== "string") return null;
+  let m = /^(\d{2})-(\d{2})-(\d{4})/.exec(s); if (m) return `${m[3]}-${m[1]}-${m[2]}`;
+  m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  return null;
+}
+function fmtDateText(s) {          // display any date-ish string as mm-dd-yyyy [hh:mm] local
+  if (typeof s !== "string") return s;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) { const [y, m, d] = s.split("-"); return `${m}-${d}-${y}`; }
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) { const d = new Date(s.replace(/(\.\d{3})\d+/, "$1")); return isNaN(d) ? s : mdyhm(d); }
+  return s;
+}
+function dateSortValue(s) {
+  if (typeof s !== "string") return null;
+  let m = /^(\d{2})-(\d{2})-(\d{4})(?:\s+(\d{2}):(\d{2}))?/.exec(s);
+  if (m) return Number(`${m[3]}${m[1]}${m[2]}${m[4] || "00"}${m[5] || "00"}`);
+  m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(s);
+  if (m) return Number(`${m[1]}${m[2]}${m[3]}${m[4] || "00"}${m[5] || "00"}`);
+  return null;
+}
+const money = (v, dec) => v === null || v === undefined || isNaN(v) ? "" :
+  (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString(undefined, {minimumFractionDigits: dec ?? (Math.abs(v) < 1 && v !== 0 ? 4 : 2), maximumFractionDigits: dec ?? (Math.abs(v) < 1 && v !== 0 ? 4 : 2)});
+const bigMoney = v => v === null || v === undefined || isNaN(v) ? "" : Math.abs(v) >= 1e9 ? (v < 0 ? "-" : "") + "$" + (Math.abs(v) / 1e9).toFixed(2) + "B"
+  : Math.abs(v) >= 1e6 ? (v < 0 ? "-" : "") + "$" + (Math.abs(v) / 1e6).toFixed(1) + "M" : Math.abs(v) >= 1e3 ? (v < 0 ? "-" : "") + "$" + (Math.abs(v) / 1e3).toFixed(0) + "K" : money(v, 0);
+const signedPct = (v, d = 2) => v === null || v === undefined || isNaN(v) ? "–" : (v > 0 ? "+" : "") + Number(v).toFixed(d) + "%";
+const clsOf = v => v > 0 ? "pos" : v < 0 ? "neg" : "";
+const f = v => { const n = parseFloat(v); return isNaN(n) ? null : n; };
+function decodeBuffer(buf) {
+  const b = new Uint8Array(buf);
+  if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder("utf-16le").decode(buf);
+  if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder("utf-16be").decode(buf);
+  return new TextDecoder("utf-8").decode(buf).replace(/^﻿/, "");
+}
+function download(name, text, type = "application/json") {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// =====================================================================
+//  toast, modal, popup menu
+// =====================================================================
+let toastTimer;
+function toast(msg, ok = true, ms) {
+  const t = $("toast"); t.textContent = msg; t.style.background = ok ? "#1f3a5f" : "#b42318"; t.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = "none", ms || (ok ? 2600 : 6000));
+}
+function modal(title, html) { $("mTitle").textContent = title; $("mBody").innerHTML = html; $("modal").showModal(); $("mBody").scrollTop = 0; }
+$("mClose").onclick = () => $("modal").close();
+$("modal").addEventListener("click", e => { if (e.target === $("modal")) $("modal").close(); });
+
+let openMenu = null;
+function popMenu(anchor, items) {        // items: [{label, fn}] or "-" for a separator
+  closeMenu();
+  const m = document.createElement("div");
+  m.className = "colmenu";
+  for (const it of items) {
+    if (it === "-") { m.appendChild(Object.assign(document.createElement("hr"), {style: "border:none;border-top:1px solid #dde3ea;margin:4px 0"})); continue; }
+    const b = document.createElement("label"); b.textContent = it.label; b.onclick = () => { closeMenu(); it.fn(); }; m.appendChild(b);
+  }
+  document.body.appendChild(m);
+  const r = anchor.getBoundingClientRect();
+  m.style.left = Math.min(r.left, innerWidth - m.offsetWidth - 10) + "px"; m.style.top = (r.bottom + 4) + "px";
+  openMenu = m;
+  return m;
+}
+function closeMenu() { if (openMenu) { openMenu.remove(); openMenu = null; } }
+document.addEventListener("mousedown", e => { if (openMenu && !openMenu.contains(e.target)) closeMenu(); });
+
+// =====================================================================
+//  server calls and background jobs
+// =====================================================================
+async function api(path, opts = {}) {
+  const init = opts.body !== undefined ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(opts.body)} : {};
+  let res;
+  try { res = await fetch(path, init); }
+  catch (e) { throw new Error("Can't reach stock_hub.py. Is it running? (python stock_hub.py)"); }
+  let data;
+  try { data = await res.json(); } catch (e) { data = {}; }
+  if (!res.ok) throw new Error(data.error || `server error ${res.status}`);
+  return data;
+}
+function settings() { return Object.assign({ua: "", tos: true, pageSize: 500}, store.get("settings", {})); }
+function withUA(params) { const ua = settings().ua.trim(); return ua ? Object.assign({user_agent: ua}, params) : params; }
+const fmtElapsed = s => s >= 60 ? `${Math.floor(s / 60)}m ${pad(Math.floor(s % 60))}s` : `${Math.floor(s)}s`;
+
+/** Run a script on the server; shows progress in ui.status / ui.log; resolves with its JSON result. */
+async function runJob(tool, params, ui = {}) {
+  const set = (msg, err) => { if (ui.status) { ui.status.className = "status" + (err ? " error" : ""); ui.status.innerHTML = msg; } };
+  if (ui.run) ui.run.disabled = true;
+  if (ui.log) { ui.log.textContent = ""; ui.log.classList.add("on"); }
+  set(`<span class="spinner"></span>Starting...`);
+  let job;
+  try {
+    job = await api("/api/job", {body: {tool, params}});
+    if (ui.cancel) { ui.cancel.hidden = false; ui.cancel.onclick = () => api(`/api/job/${job.id}/cancel`, {body: {}}).catch(() => {}); }
+    while (job.status === "running") {
+      await new Promise(r => setTimeout(r, 1000));
+      job = await api(`/api/job/${job.id}`);
+      const last = job.log.length ? job.log[job.log.length - 1] : "working...";
+      set(`<span class="spinner"></span>${esc(last.trim().slice(0, 140))} · ${fmtElapsed(job.elapsed)}`);
+      if (ui.log) { ui.log.textContent = job.log.join("\n"); ui.log.scrollTop = ui.log.scrollHeight; }
+    }
+    if (job.status === "cancelled") throw new Error("Cancelled.");
+    if (job.status === "error") throw new Error(job.error || "failed");
+    set(`Finished in ${fmtElapsed(job.elapsed)}.`);
+    if (ui.log && !ui.keepLog) ui.log.classList.remove("on");
+    return job.result;
+  } catch (e) {
+    set(esc(e.message), true);
+    throw e;
+  } finally {
+    if (ui.run) ui.run.disabled = false;
+    if (ui.cancel) ui.cancel.hidden = true;
+  }
+}
+
+// =====================================================================
+//  thinkorswim + lookup links on tickers
+// =====================================================================
+async function openTos(sym) {
+  toast(`Opening ${sym} in thinkorswim...`);
+  try { await api("/api/tos?symbol=" + encodeURIComponent(sym)); toast(`${sym} sent to thinkorswim`); }
+  catch (e) { toast(`Could not open ${sym} in thinkorswim: ${e.message}`, false); }
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest(".toslink");
+  if (t) { e.preventDefault(); e.stopPropagation(); if (settings().tos) openTos(t.dataset.sym); else Lookup.open(t.dataset.sym); return; }
+  const l = e.target.closest(".lk");
+  if (l) { e.preventDefault(); e.stopPropagation(); Lookup.open(l.dataset.sym); }
+}, true);
+function tickerHtml(sym, inner, star) {
+  const s = esc(sym);
+  return (star ? `<span class="istar" title="Insider buying">&#9733;</span>` : "") +
+    `<span class="toslink" data-sym="${s}" title="${settings().tos ? "Open " + s + " in thinkorswim" : "Look up " + s}">${inner ?? s}</span>` +
+    `<a class="lk" data-sym="${s}" title="Ticker lookup: chart, stats, insiders">&#128269;</a>`;
+}
+
+// =====================================================================
+//  DataTable: search, sort, hide, drag columns, filters, saved layout
+// =====================================================================
+const TICKER_KEYS = ["symbol", "ticker", "Symbol", "Ticker"];
+function inferColumns(rows) {
+  const keys = [], info = {};
+  for (const r of rows.slice(0, 1500)) {
+    if (!r || typeof r !== "object") continue;
+    for (const k of Object.keys(r)) {
+      if (!info[k]) { info[k] = {n: 0, num: 0, bool: 0, date: 0, url: 0, obj: 0, len: 0}; keys.push(k); }
+      const v = r[k], i = info[k];
+      if (v === null || v === undefined || v === "") continue;
+      i.n++;
+      if (typeof v === "number") i.num++;
+      else if (typeof v === "boolean") i.bool++;
+      else if (typeof v === "object") i.obj++;
+      else if (typeof v === "string") {
+        i.len += v.length;
+        if (/^https?:\/\//.test(v)) i.url++;
+        else if (/^(\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4})/.test(v) && v.length <= 32) i.date++;
+      }
+    }
+  }
+  return keys.map(k => {
+    const i = info[k], n = i.n || 1;
+    let type = "text";
+    if (i.n && i.num === i.n) type = "num"; else if (i.n && i.bool === i.n) type = "bool";
+    else if (i.n && i.obj === i.n) type = "nested"; else if (i.n && i.url === i.n) type = "url";
+    else if (i.n && i.date === i.n) type = "date"; else if (i.len / n > 60) type = "long";
+    return {key: k, label: k, type};
+  });
+}
+
+class DataTable {
+  constructor(el, opts = {}) {
+    this.el = typeof el === "string" ? $(el) : el;
+    this.opts = opts;
+    this.rows = []; this.cols = []; this.hidden = new Set(); this.sort = null; this.q = ""; this.filters = {}; this.filtersOn = false;
+    this.shown = settings().pageSize;
+    this.el.classList.add("dt");
+    this.el.innerHTML = `<div class="dt-bar">
+        <input type="search" placeholder="Search..." class="dt-q">
+        <button class="secondary small dt-cols" title="Show, hide and reorder columns">Columns</button>
+        <button class="secondary small dt-filt" title="A filter box under each column. Number columns accept >5, <10, >=, <=">Filters</button>
+        <button class="secondary small dt-tick" title="Copy or send the tickers shown">Tickers &#9662;</button>
+        <button class="secondary small dt-exp" title="Download what's shown">Export &#9662;</button>
+        <span class="dt-extra"></span>
+        <span class="dt-count"></span>
+      </div><div class="dt-wrap"><table><thead></thead><tbody></tbody></table></div>`;
+    this.q$ = this.el.querySelector(".dt-q");
+    this.q$.addEventListener("input", () => { this.q = this.q$.value.trim().toLowerCase(); this.shown = settings().pageSize; this.render(); });
+    this.el.querySelector(".dt-cols").onclick = e => this.columnMenu(e.currentTarget);
+    this.el.querySelector(".dt-filt").onclick = () => { this.filtersOn = !this.filtersOn; if (!this.filtersOn) this.filters = {}; this.save(); this.render(); };
+    this.el.querySelector(".dt-tick").onclick = e => this.tickerMenu(e.currentTarget);
+    this.el.querySelector(".dt-exp").onclick = e => popMenu(e.currentTarget, [
+      {label: "CSV (opens in Excel)", fn: () => this.exportCsv()},
+      {label: "JSON (rows shown)", fn: () => download(this.fileBase() + ".json", "[\n" + this.view().map(r => JSON.stringify(r._raw || r)).join(",\n") + "\n]\n")},
+    ]);
+    for (const a of opts.actions || []) {
+      const b = document.createElement("button"); b.className = "secondary small"; b.textContent = a.label; b.title = a.title || ""; b.onclick = () => a.fn(this);
+      this.el.querySelector(".dt-extra").appendChild(b);
+    }
+    const thead = this.el.querySelector("thead");
+    thead.addEventListener("click", e => {
+      const th = e.target.closest("tr.heads th"); if (!th || this.dragging) return;
+      const k = th.dataset.key, c = this.cols.find(x => x.key === k);
+      if (this.sort && this.sort.key === k) this.sort.dir = -this.sort.dir;
+      else this.sort = {key: k, dir: c && (c.type === "num" || c.type === "date") ? -1 : 1};
+      this.save(); this.render();
+    });
+    thead.addEventListener("dragstart", e => { const th = e.target.closest("th[data-key]"); if (!th) return; this.dragging = th.dataset.key; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", th.dataset.key); });
+    thead.addEventListener("dragover", e => { const th = e.target.closest("tr.heads th"); if (!th || !this.dragging) return; e.preventDefault(); $$("th.drag-over", thead).forEach(x => x.classList.remove("drag-over")); th.classList.add("drag-over"); });
+    thead.addEventListener("dragleave", e => { const th = e.target.closest("th"); if (th) th.classList.remove("drag-over"); });
+    thead.addEventListener("drop", e => {
+      e.preventDefault(); const th = e.target.closest("tr.heads th"); const from = this.dragging; this.dragging = null;
+      if (!th || !from || th.dataset.key === from) return this.render();
+      const order = this.cols.map(c => c.key); order.splice(order.indexOf(from), 1); order.splice(order.indexOf(th.dataset.key), 0, from);
+      this.cols.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)); this.save(); this.render();
+    });
+    thead.addEventListener("dragend", () => { setTimeout(() => this.dragging = null, 0); $$("th.drag-over", thead).forEach(x => x.classList.remove("drag-over")); });
+    thead.addEventListener("input", e => { const i = e.target.closest("input[data-fkey]"); if (!i) return; this.filters[i.dataset.fkey] = i.value; this.shown = settings().pageSize; this.renderBody(); });
+    this.el.querySelector("tbody").addEventListener("dblclick", e => {
+      const tr = e.target.closest("tr[data-i]"); if (!tr) return;
+      const r = this.lastView[+tr.dataset.i]; if (r) modal("Row details", `<pre class="json">${esc(JSON.stringify(r._raw || r, null, 2))}</pre>`);
+    });
+    this.el.querySelector("tbody").addEventListener("click", e => { if (e.target.closest(".dt-more")) { this.shown += settings().pageSize; this.renderBody(); } });
+    this.render();
+  }
+  get prefsId() { return "dt:" + (this.opts.key || "x"); }
+  fileBase() { return (this.opts.fileBase && this.opts.fileBase()) || (this.opts.key || "table").replace(/[^\w\-]+/g, "_"); }
+  /** rows: array of objects. o.key = layout id (layout is saved per id), o.columns = column hints. */
+  setRows(rows, o = {}) {
+    if (o.key) this.opts.key = o.key;
+    if (o.columns) this.opts.columns = o.columns;
+    this.rows = Array.isArray(rows) ? rows.filter(r => r && typeof r === "object") : [];
+    const hints = this.opts.columns || [];
+    const inferred = inferColumns(this.rows);
+    const byKey = Object.fromEntries(inferred.map(c => [c.key, c]));
+    let cols = hints.filter(h => byKey[h.key] || h.always || h.computed).map(h => Object.assign({}, byKey[h.key] || {type: "text"}, h));
+    const hinted = new Set(cols.map(c => c.key));
+    const extra = inferred.filter(c => !hinted.has(c.key) && !c.key.startsWith("_"));
+    cols = cols.concat(extra);
+    this.hidden = new Set(cols.filter(c => c.hidden || (this.opts.extraHidden && !hinted.has(c.key) && hints.length)).map(c => c.key));
+    this.sort = this.opts.sort ? Object.assign({}, this.opts.sort) : null;
+    this.filters = {}; this.filtersOn = false;
+    const p = store.get(this.prefsId);
+    if (p) {
+      if (p.order) cols.sort((a, b) => { const ia = p.order.indexOf(a.key), ib = p.order.indexOf(b.key); return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib); });
+      if (p.hidden) this.hidden = new Set(p.hidden.filter(k => cols.some(c => c.key === k)));
+      if (p.sort !== undefined) this.sort = p.sort;
+      this.filtersOn = !!p.filtersOn;
+    }
+    this.cols = cols;
+    this.shown = settings().pageSize;
+    this.tickKey = this.cols.map(c => c.key).find(k => TICKER_KEYS.includes(k)) || null;
+    this.render();
+  }
+  save() {
+    store.set(this.prefsId, {order: this.cols.map(c => c.key), hidden: [...this.hidden], sort: this.sort, filtersOn: this.filtersOn, saved: Date.now()});
+  }
+  resetLayout() { store.del(this.prefsId); this.setRows(this.rows); toast("Layout reset to the original"); }
+  visibleCols() { return this.cols.filter(c => !this.hidden.has(c.key)); }
+  text(r, c) {
+    const v = r[c.key];
+    if (c.fmt) return c.fmt(v, r);
+    if (v === null || v === undefined || v === "") return "";
+    if (c.type === "num" || typeof v === "number") {
+      if (typeof v !== "number") return String(v);
+      if (c.money) return money(v, c.dec);
+      if (c.big) return bigMoney(v);
+      if (c.pct) return c.plain ? (v > 0 ? "+" : "") + v.toFixed(c.dec ?? 2) : signedPct(v, c.dec ?? 2);
+      if (c.dec !== undefined) return v.toFixed(c.dec);
+      return Number.isInteger(v) ? (Math.abs(v) >= 10000 ? v.toLocaleString() : String(v)) : v.toLocaleString(undefined, {maximumFractionDigits: 4});
+    }
+    if (typeof v === "boolean") return v ? "Yes" : "No";
+    if (typeof v === "object") return Array.isArray(v) && v.every(x => typeof x !== "object") ? v.join(", ") : JSON.stringify(v);
+    if (c.type === "date") return fmtDateText(v);
+    return String(v);
+  }
+  sortVal(r, c) {
+    const v = r[c.key];
+    if (v === null || v === undefined || v === "") return null;
+    if (typeof v === "number") return v;
+    if (typeof v === "boolean") return v ? 1 : 0;
+    if (c.type === "date") { const d = dateSortValue(v); if (d !== null) return d; }
+    if (typeof v === "object") return JSON.stringify(v).toLowerCase();
+    const n = Number(v); if (c.type === "num" && !isNaN(n)) return n;
+    return String(v).toLowerCase();
+  }
+  matchFilter(r, c, fv) {
+    fv = fv.trim(); if (!fv) return true;
+    const m = /^(>=|<=|>|<|=)\s*(-?[\d.]+)$/.exec(fv);
+    const v = r[c.key];
+    if (m && typeof v === "number") {
+      const n = parseFloat(m[2]);
+      return m[1] === ">" ? v > n : m[1] === "<" ? v < n : m[1] === ">=" ? v >= n : m[1] === "<=" ? v <= n : v === n;
+    }
+    return this.text(r, c).toLowerCase().includes(fv.toLowerCase());
+  }
+  view() {
+    const vc = this.visibleCols();
+    let v = this.rows;
+    if (this.opts.prefilter) v = v.filter(this.opts.prefilter);
+    if (this.q) v = v.filter(r => vc.some(c => this.text(r, c).toLowerCase().includes(this.q)));
+    if (this.filtersOn) for (const [k, fv] of Object.entries(this.filters)) { const c = this.cols.find(x => x.key === k); if (c && fv) v = v.filter(r => this.matchFilter(r, c, fv)); }
+    if (this.sort) {
+      const c = this.cols.find(x => x.key === this.sort.key);
+      if (c) {
+        const d = this.sort.dir;
+        v = v.map(r => [this.sortVal(r, c), r]).sort((a, b) => {
+          if (a[0] === null && b[0] === null) return 0; if (a[0] === null) return 1; if (b[0] === null) return -1;
+          return (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0) * d;
+        }).map(x => x[1]);
+      }
+    }
+    return v;
+  }
+  highlight(t) {
+    t = String(t); if (!this.q) return esc(t);
+    const i = t.toLowerCase().indexOf(this.q);
+    return i < 0 ? esc(t) : esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + this.q.length)) + "</mark>" + esc(t.slice(i + this.q.length));
+  }
+  cell(r, c, first) {
+    const v = r[c.key], t = this.text(r, c);
+    let cls = [first ? "first" : "", c.cls || ""], html = this.highlight(t), title = "";
+    if (c.type === "num" || typeof v === "number") cls.push("num");
+    if ((c.pct || c.signed) && typeof v === "number" && !c.nocolor) cls.push(clsOf(v));
+    if (c.type === "long") cls.push("long");
+    if (c.type === "nested" || t.length > 40) title = t;
+    if (typeof v === "boolean") html = `<span class="pillv ${v ? "yes" : "no"}">${html}</span>`;
+    else if (typeof v === "string" && /^https?:\/\//.test(v)) html = `<a href="${esc(v)}" target="_blank" rel="noopener">${c.linkText ? esc(c.linkText) : html}</a>`;
+    if (c.key === "grade" && t) html = `<span class="pillv grade${esc(t)}">${html}</span>`;
+    if (c.key === this.tickKey && t && TICKER_RE.test(t.toUpperCase())) {
+      const ins = r.insiders, star = this.opts.stars !== false && (Array.isArray(ins) ? ins.length > 0 : !!ins);
+      html = tickerHtml(t.toUpperCase(), html, star); cls.push("sym");
+    }
+    if (this.opts.cell) html = this.opts.cell(r, c, html, t) ?? html;
+    return `<td class="${cls.join(" ").trim()}"${title ? ` title="${esc(title)}"` : ""}>${html}</td>`;
+  }
+  render() {
+    const vc = this.visibleCols();
+    const thead = this.el.querySelector("thead");
+    if (!this.cols.length) { thead.innerHTML = ""; }
+    else {
+      thead.innerHTML = `<tr class="heads">` + vc.map((c, i) => {
+        const s = this.sort && this.sort.key === c.key;
+        return `<th draggable="true" data-key="${esc(c.key)}" class="${i === 0 ? "first " : ""}${c.type === "num" ? "num " : ""}${s ? "sorted" : ""}" title="${esc(c.help || c.key)} · click to sort, drag to move">${esc(c.label || c.key)}<span class="arrow">${s ? (this.sort.dir > 0 ? "&#9650;" : "&#9660;") : "&#8693;"}</span></th>`;
+      }).join("") + "</tr>" +
+      (this.filtersOn ? `<tr class="filters">` + vc.map((c, i) => `<th class="${i === 0 ? "first" : ""}"><input data-fkey="${esc(c.key)}" value="${esc(this.filters[c.key] || "")}" placeholder="${c.type === "num" ? ">0" : "filter"}"></th>`).join("") + "</tr>" : "");
+    }
+    this.el.querySelector(".dt-filt").classList.toggle("on", this.filtersOn);
+    this.el.querySelector(".dt-filt").textContent = this.filtersOn ? "Filters ✓" : "Filters";
+    this.renderBody();
+  }
+  renderBody() {
+    const vc = this.visibleCols(), body = this.el.querySelector("tbody");
+    const v = this.view(); this.lastView = v;
+    if (!this.rows.length) body.innerHTML = `<tr><td class="empty" colspan="${Math.max(vc.length, 1)}">${esc(this.opts.empty || "Nothing loaded yet.")}</td></tr>`;
+    else if (!v.length) body.innerHTML = `<tr><td class="empty" colspan="${vc.length}">No rows match.</td></tr>`;
+    else {
+      const part = v.slice(0, this.shown);
+      body.innerHTML = part.map((r, i) => `<tr data-i="${i}" class="${this.opts.rowClass ? this.opts.rowClass(r) || "" : ""}">` + vc.map((c, j) => this.cell(r, c, j === 0)).join("") + "</tr>").join("") +
+        (v.length > this.shown ? `<tr><td colspan="${vc.length}" class="more"><button class="secondary small dt-more">Show ${Math.min(settings().pageSize, v.length - this.shown)} more (${v.length - this.shown} not shown)</button></td></tr>` : "");
+    }
+    const hid = this.hidden.size ? ` · ${this.hidden.size} column${this.hidden.size > 1 ? "s" : ""} hidden` : "";
+    this.el.querySelector(".dt-count").textContent = this.rows.length ? `${v.length.toLocaleString()} of ${this.rows.length.toLocaleString()} rows${hid}` + (this.opts.countNote ? " · " + this.opts.countNote() : "") : "";
+    if (this.opts.onView) this.opts.onView(v);
+  }
+  columnMenu(anchor) {
+    const m = popMenu(anchor, []);
+    const draw = () => {
+      m.innerHTML = `<div class="cm-head"><button class="small secondary" data-a="all">Show all</button><button class="small secondary" data-a="none">Hide all</button><button class="small danger" data-a="reset" title="Back to this table's original columns and order">Reset layout</button></div>
+        <div class="note" style="margin-bottom:4px">Tick to show. Drag column headings in the table to move them. Saved automatically${this.opts.key && this.opts.key.startsWith("file:") ? " for this file only" : ""}.</div>` +
+        this.cols.map(c => `<label><input type="checkbox" data-k="${esc(c.key)}" ${this.hidden.has(c.key) ? "" : "checked"}> ${esc(c.label || c.key)}${c.label && c.label !== c.key ? ` <span class="muted small">${esc(c.key)}</span>` : ""}</label>`).join("");
+    };
+    draw();
+    m.addEventListener("change", e => { const k = e.target.dataset.k; if (!k) return; e.target.checked ? this.hidden.delete(k) : this.hidden.add(k); this.save(); this.render(); });
+    m.addEventListener("click", e => {
+      const a = e.target.dataset.a; if (!a) return;
+      if (a === "all") this.hidden.clear(); else if (a === "none") this.cols.slice(1).forEach(c => this.hidden.add(c.key));
+      if (a === "reset") { closeMenu(); return this.resetLayout(); }
+      this.save(); this.render(); draw();
+    });
+  }
+  tickers() { return this.tickKey ? [...new Set(this.view().map(r => String(r[this.tickKey] || "").toUpperCase()).filter(t => TICKER_RE.test(t)))] : []; }
+  tickerMenu(anchor) {
+    const t = this.tickers();
+    if (!t.length) return toast("No ticker column in this table", false);
+    popMenu(anchor, [
+      {label: `Copy ${t.length} tickers (comma separated)`, fn: () => navigator.clipboard.writeText(t.join(",")).then(() => toast(`Copied ${t.length} tickers`), () => modal("Tickers", `<textarea style="min-height:200px">${esc(t.join(","))}</textarea>`))},
+      {label: "Add to a watchlist...", fn: () => Watch.addPrompt(t)},
+      "-",
+      {label: "Check them in Stock Check", fn: () => sendTickers("check", t)},
+      {label: "Find their insider trades", fn: () => sendTickers("insider", t)},
+      {label: "Scan them in the Breakout scanner", fn: () => sendTickers("breakout", t)},
+    ]);
+  }
+  exportCsv() {
+    const vc = this.visibleCols(), q = s => /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    const lines = [vc.map(c => q(c.label || c.key)).join(","), ...this.view().map(r => vc.map(c => q(this.text(r, c))).join(","))];
+    download(this.fileBase() + ".csv", lines.join("\r\n"), "text/csv");
+  }
+}
+
+// =====================================================================
+//  ticker sources (watchlists + tick_ files) and sending tickers between tabs
+// =====================================================================
+let tickFiles = [];
+async function refreshTickFiles() { try { tickFiles = (await api("/api/tickfiles")).files; } catch (e) { tickFiles = []; } fillSources(); }
+function fillSources() {
+  const wl = store.get("watchlists", {});
+  for (const s of $$("select.tsrc")) {
+    s.innerHTML = `<option value="">Fill from a watchlist or tick_ file...</option>` +
+      (Object.keys(wl).length ? `<optgroup label="Watchlists">` + Object.keys(wl).sort().map(n => `<option value="wl:${esc(n)}">${esc(n)} (${wl[n].length})</option>`).join("") + "</optgroup>" : "") +
+      (tickFiles.length ? `<optgroup label="tick_ files in the folder">` + tickFiles.map(n => `<option value="tf:${esc(n)}">${esc(n)}</option>`).join("") + "</optgroup>" : "");
+  }
+}
+document.addEventListener("change", async e => {
+  const s = e.target.closest("select.tsrc"); if (!s || !s.value) return;
+  const target = $(s.dataset.target), v = s.value; s.value = "";
+  if (v.startsWith("wl:")) target.value = (store.get("watchlists", {})[v.slice(3)] || []).join(", ");
+  else try { target.value = (await api("/api/tickfile?name=" + encodeURIComponent(v.slice(3)))).tickers.join(", "); } catch (err) { toast(err.message, false); }
+  target.dispatchEvent(new Event("input"));
+});
+function sendTickers(where, list) {
+  const text = list.join(", ");
+  if (where === "check") { showTab("check"); $("ckSyms").value = text; toast(`${list.length} tickers ready, press Check`); }
+  if (where === "insider") { showTab("insider"); Insider.setMode("tickers"); $("inSyms").value = text; toast(`${list.length} tickers ready, press Find insider trades`); }
+  if (where === "breakout") { showTab("breakout"); Breakout.sub("bo-run"); $("boSyms").value = text; toast(`${list.length} tickers ready, press Run scan`); }
+}
+
+// =====================================================================
+//  tabs, header status, settings, help
+// =====================================================================
+const TAB_HOOKS = {};
+function showTab(name) {
+  if (!$("tab-" + name)) name = "account";
+  $$("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  $$("section.tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + name));
+  store.set("tab", name);
+  if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+  if (TAB_HOOKS[name] && !TAB_HOOKS[name].done) { TAB_HOOKS[name].done = true; TAB_HOOKS[name](); }
+}
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) showTab(b.dataset.tab); });
+
+async function refreshStatus() {
+  const p = $("mkt");
+  try {
+    const s = await api("/api/status");
+    window.SERVER = s;
+    if (!s.alpaca_keys) { p.className = "pill err"; p.textContent = "Alpaca keys not set"; p.title = "Set APCA_API_KEY_ID and APCA_API_SECRET_KEY, then restart stock_hub.py"; return; }
+    if (s.clock) {
+      const c = s.clock, t = d => new Date(d).toLocaleString(undefined, {weekday: "short", hour: "numeric", minute: "2-digit"});
+      p.className = "pill " + (c.is_open ? "open" : "closed");
+      p.textContent = c.is_open ? `Market open · closes ${t(c.next_close)}` : `Market closed · opens ${t(c.next_open)}`;
+      p.title = "Times shown in your computer's time zone";
+    }
+  } catch (e) { p.className = "pill err"; p.textContent = "Server not running"; p.title = e.message; }
+}
+
+$("setBtn").onclick = () => {
+  const s = settings();
+  modal("Settings", `
+    <h3>SEC name and email (needed for insider data)</h3>
+    <p>The SEC asks every program that downloads filings to identify itself. ${window.SERVER && window.SERVER.sec_user_agent ? "<b>SEC_USER_AGENT is already set on this computer</b>, so you can leave this empty." : "SEC_USER_AGENT isn't set on this computer, so enter it here."}</p>
+    <input id="setUA" type="text" style="width:100%" placeholder="Your Name you@example.com" value="${esc(s.ua)}">
+    <h3>Clicking a ticker</h3>
+    <label class="c"><input type="radio" name="setTos" value="1" ${s.tos ? "checked" : ""}> Opens the chart in thinkorswim (the &#128269; next to it opens Ticker Lookup)</label><br>
+    <label class="c"><input type="radio" name="setTos" value="0" ${s.tos ? "" : "checked"}> Opens Ticker Lookup in this app</label>
+    <h3>Tables</h3>
+    <label class="c">Rows to show before "Show more" <input id="setPage" type="number" value="${s.pageSize}" min="50" step="50"></label>
+    <h3>Saved settings</h3>
+    <p>Layouts, watchlists and defaults are saved in this browser. <button class="danger small" id="setReset">Reset every table layout</button></p>
+    <div style="margin-top:14px"><button id="setSave">Save settings</button></div>`);
+  $("setSave").onclick = () => {
+    store.set("settings", {ua: $("setUA").value.trim(), tos: document.querySelector("input[name=setTos]:checked").value === "1", pageSize: Math.max(50, parseInt($("setPage").value) || 500)});
+    $("modal").close(); toast("Settings saved");
+  };
+  $("setReset").onclick = () => {
+    Object.keys(localStorage).filter(k => k.startsWith("hub:dt:")).forEach(k => localStorage.removeItem(k));
+    toast("All table layouts reset; reload the tables to see them");
+  };
+};
+$("helpBtn").onclick = () => {
+  const t = store.get("tab", "account"), h = HELP[t];
+  modal(h ? h.title : "Help", (h ? h.html : "") + HELP_COMMON);
+};
+const HELP_COMMON = `<h3>Every table</h3><dl>
+  <dt>Click a heading</dt><dd>Sort by that column; click again to reverse.</dd>
+  <dt>Drag a heading</dt><dd>Move the column. Your layout is remembered for that table (and for each JSON file separately).</dd>
+  <dt>Columns</dt><dd>Show or hide columns, or Reset layout to go back to the original.</dd>
+  <dt>Filters</dt><dd>Adds a box under each heading. Text columns match any part; number columns accept &gt;5, &lt;10, &gt;=, &lt;=.</dd>
+  <dt>Tickers &#9662;</dt><dd>Copy the tickers shown, add them to a watchlist, or send them to another tab.</dd>
+  <dt>Export &#9662;</dt><dd>Download what's shown as CSV (for Excel) or JSON.</dd>
+  <dt>Double-click a row</dt><dd>See every field of that row.</dd>
+  <dt>Ticker / &#128269;</dt><dd>Click a ticker to open it in thinkorswim (change this in Settings); the magnifier opens Ticker Lookup.</dd>
+  </dl><p class="note">Educational tool only; not financial advice. This app never places orders.</p>`;
+const HELP = {};
+</script>
+<script>
+"use strict";
+// =====================================================================
+//  simple canvas chart (lines + optional volume bars)
+// =====================================================================
+function drawChart(cv, o) {
+  cv._geo = null;
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const n = o.dates.length; if (n < 2) { g.fillStyle = "#5b6675"; g.font = "13px Segoe UI"; g.fillText("Not enough data to draw a chart", 20, 30); return; }
+  const L = 8, R = 62, T = 10, B = 22, volH = o.vol ? (H - T - B) * 0.2 : 0;
+  const ph = H - T - B - volH - (o.vol ? 6 : 0);
+  const all = o.lines.flatMap(l => l.v).filter(x => x !== null && x !== undefined && !isNaN(x));
+  let lo = Math.min(...all), hi = Math.max(...all); if (lo === hi) { lo -= 1; hi += 1; }
+  const padv = (hi - lo) * 0.06; lo -= padv; hi += padv;
+  const x = i => L + (W - L - R) * i / (n - 1), y = v => T + ph * (1 - (v - lo) / (hi - lo));
+  cv._geo = {L, R, T, ph, lo, hi, W, H, n, price: o.lines.length ? o.lines[o.lines.length - 1].v : [], dates: o.dates, fmtY: o.fmtY || (v => v.toFixed(2))};
+  g.font = "11px Segoe UI"; g.fillStyle = "#5b6675"; g.strokeStyle = "#e6ebf1"; g.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) {
+    const v = lo + (hi - lo) * k / 4, yy = y(v);
+    g.beginPath(); g.moveTo(L, yy); g.lineTo(W - R, yy); g.stroke();
+    g.fillText((o.fmtY || (v => v.toFixed(2)))(v), W - R + 6, yy + 4);
+  }
+  const step = Math.max(1, Math.floor(n / 6));
+  for (let i = 0; i < n; i += step) g.fillText(o.dates[i], Math.min(x(i), W - R - 60), H - 6);
+  if (o.vol) {
+    const vmax = Math.max(...o.vol) || 1, base = H - B, bw = Math.max(1, (W - L - R) / n - 1);
+    g.fillStyle = "#c9d2dd";
+    o.vol.forEach((v, i) => { const h = volH * v / vmax; g.fillRect(x(i) - bw / 2, base - h, bw, h); });
+  }
+  for (const l of o.lines) {
+    g.strokeStyle = l.color; g.lineWidth = l.width || 1.5; g.beginPath(); let started = false;
+    l.v.forEach((v, i) => { if (v === null || v === undefined || isNaN(v)) { started = false; return; } started ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)); started = true; });
+    g.stroke();
+  }
+  for (const m of o.markers || []) {            // crossover arrows: green pointing up below the point, red pointing down above it
+    const px = x(m.i), py = y(m.y), s = 7, gap = 4;
+    g.fillStyle = m.up ? "#12924a" : "#d0281b"; g.strokeStyle = "#ffffff"; g.lineWidth = 1.2; g.beginPath();
+    if (m.up) { g.moveTo(px, py + gap); g.lineTo(px - s, py + gap + s * 1.6); g.lineTo(px - s * .4, py + gap + s * 1.6); g.lineTo(px - s * .4, py + gap + s * 2.8); g.lineTo(px + s * .4, py + gap + s * 2.8); g.lineTo(px + s * .4, py + gap + s * 1.6); g.lineTo(px + s, py + gap + s * 1.6); }
+    else { g.moveTo(px, py - gap); g.lineTo(px - s, py - gap - s * 1.6); g.lineTo(px - s * .4, py - gap - s * 1.6); g.lineTo(px - s * .4, py - gap - s * 2.8); g.lineTo(px + s * .4, py - gap - s * 2.8); g.lineTo(px + s * .4, py - gap - s * 1.6); g.lineTo(px + s, py - gap - s * 1.6); }
+    g.closePath(); g.fill(); g.stroke();
+  }
+  if (o.baseline !== undefined) { g.setLineDash([4, 4]); g.strokeStyle = "#9aa7b8"; g.beginPath(); g.moveTo(L, y(o.baseline)); g.lineTo(W - R, y(o.baseline)); g.stroke(); g.setLineDash([]); }
+}
+const emaSeries = (v, n) => { const k = 2 / (n + 1); let e = null; return v.map((x, i) => {
+  if (i + 1 < n) return null; if (e === null) { e = v.slice(0, n).reduce((a, b) => a + b, 0) / n; return e; } e = x * k + e * (1 - k); return e; }); };
+const MA_COLORS = ["#2e6db4", "#e07b00", "#1f9e57"];
+const MA_DEFAULT = [{t: "SMA", n: 50}, {t: "SMA", n: 200}, {t: "SMA", n: ""}];
+function rsiSeries(closes, n) {             // Wilder's RSI, null until enough data
+  const out = closes.map(() => null);
+  if (closes.length <= n) return out;
+  let g = 0, l = 0;
+  for (let i = 1; i <= n; i++) { const d = closes[i] - closes[i - 1]; if (d > 0) g += d; else l -= d; }
+  g /= n; l /= n;
+  out[n] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+  for (let i = n + 1; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n;
+    out[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+  }
+  return out;
+}
+function drawRsi(cv, vals) {                // 0-100 panel lined up under the price chart (same side margins)
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const L = 8, R = 62, T = 6, B = 8, n = vals.length;
+  const y = v => T + (H - T - B) * (1 - v / 100), x = i => L + (W - L - R) * i / Math.max(1, n - 1);
+  g.fillStyle = "#f3f6fa"; g.fillRect(L, y(70), W - L - R, y(30) - y(70));                       // normal zone
+  g.fillStyle = "rgba(180,35,24,.07)"; g.fillRect(L, y(100), W - L - R, y(70) - y(100));          // overbought
+  g.fillStyle = "rgba(19,122,61,.07)"; g.fillRect(L, y(30), W - L - R, y(0) - y(30));             // oversold
+  g.font = "11px Segoe UI"; g.fillStyle = "#5b6675"; g.lineWidth = 1;
+  for (const [lv, col] of [[70, "#b42318"], [50, "#9aa7b8"], [30, "#137a3d"]]) {
+    g.strokeStyle = col; g.setLineDash(lv === 50 ? [2, 4] : [5, 4]); g.beginPath(); g.moveTo(L, y(lv)); g.lineTo(W - R, y(lv)); g.stroke();
+    g.fillText(String(lv), W - R + 6, y(lv) + 4);
+  }
+  g.setLineDash([]);
+  if (n < 2) return;
+  g.strokeStyle = "#7c4dbe"; g.lineWidth = 1.6; g.beginPath(); let on = false;
+  vals.forEach((v, i) => { if (v === null || v === undefined || isNaN(v)) { on = false; return; } on ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)); on = true; });
+  g.stroke();
+  const last = vals[n - 1];
+  if (last !== null && last !== undefined) {
+    g.fillStyle = last >= 70 ? "#b42318" : last <= 30 ? "#137a3d" : "#7c4dbe";
+    g.beginPath(); g.arc(x(n - 1), y(last), 3, 0, Math.PI * 2); g.fill();
+  }
+}
+function findCrosses(fast, slow) {         // where the fast line crosses the slow one
+  const out = [];
+  for (let i = 1; i < fast.length; i++) {
+    const a = fast[i], b = slow[i], pa = fast[i - 1], pb = slow[i - 1];
+    if ([a, b, pa, pb].some(v => v === null || v === undefined || isNaN(v))) continue;
+    if (pa <= pb && a > b) out.push({i, y: b, up: true});
+    else if (pa >= pb && a < b) out.push({i, y: b, up: false});
+  }
+  return out;
+}
+const smaSeries = (v, n) => v.map((_, i) => i + 1 < n ? null : v.slice(i + 1 - n, i + 1).reduce((a, b) => a + b, 0) / n);
+
+// =====================================================================
+//  ACCOUNT
+// =====================================================================
+const Account = {
+  tables: {},
+  init() {
+    this.tables.pos = new DataTable("acPositions", {key: "acct:positions", empty: "No positions.", rowClass: r => r.unrealized_pl > 0 ? "up" : r.unrealized_pl < 0 ? "down" : "", columns: [
+      {key: "symbol", label: "Symbol"}, {key: "side", label: "Side"}, {key: "qty", label: "Shares"},
+      {key: "avg_entry_price", label: "Avg cost", money: true}, {key: "current_price", label: "Price", money: true},
+      {key: "market_value", label: "Value", money: true}, {key: "unrealized_pl", label: "P/L $", money: true, signed: true},
+      {key: "unrealized_plpc", label: "P/L %", pct: true}, {key: "change_today", label: "Today %", pct: true},
+      {key: "unrealized_intraday_pl", label: "Today $", money: true, signed: true}, {key: "weight", label: "% of portfolio", pct: true, nocolor: true}], extraHidden: true});
+    const ord = [{key: "symbol", label: "Symbol"}, {key: "side", label: "Side"}, {key: "qty", label: "Qty"}, {key: "filled_qty", label: "Filled"},
+      {key: "type", label: "Type"}, {key: "limit_price", label: "Limit", money: true}, {key: "stop_price", label: "Stop", money: true},
+      {key: "filled_avg_price", label: "Fill price", money: true}, {key: "time_in_force", label: "TIF"}, {key: "status", label: "Status"},
+      {key: "submitted_at", label: "Submitted", type: "date"}, {key: "filled_at", label: "Filled at", type: "date"}];
+    this.tables.open = new DataTable("acOpen", {key: "acct:open", empty: "No open orders.", columns: ord, extraHidden: true});
+    this.tables.closed = new DataTable("acClosed", {key: "acct:closed", empty: "No recent closed orders.", columns: ord, extraHidden: true});
+    this.tables.act = new DataTable("acAct", {key: "acct:activity", empty: "No recent activity.", columns: [
+      {key: "transaction_time", label: "Time", type: "date"}, {key: "date", label: "Date", type: "date"}, {key: "activity_type", label: "Type"},
+      {key: "symbol", label: "Symbol"}, {key: "side", label: "Side"}, {key: "qty", label: "Qty"}, {key: "price", label: "Price", money: true},
+      {key: "net_amount", label: "Amount", money: true, signed: true}, {key: "description", label: "Description"}], extraHidden: true});
+    $("acRefresh").onclick = () => this.load();
+    $("acDays").onchange = () => this.load();
+    this.load();
+  },
+  async load() {
+    let d;
+    try { d = await runJob("account", {days: +$("acDays").value}, {status: $("acStatus"), run: $("acRefresh")}); }
+    catch (e) { return; }
+    $("acStatus").textContent = "Updated " + mdyhm(new Date());
+    const a = d.account || {}, n = k => f(a[k]);
+    const eq = n("equity"), last = n("last_equity"), day = eq !== null && last ? eq - last : null;
+    const card = (k, v, c, s) => `<div class="card"><div class="k">${k}</div><div class="v ${c || ""}">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
+    const pos = Array.isArray(d.positions) ? d.positions : [];
+    const upl = pos.reduce((s, p) => s + (f(p.unrealized_pl) || 0), 0);
+    $("acCards").innerHTML = [
+      card("Portfolio value", money(eq), "", "cash + positions"),
+      card("Today", (day >= 0 ? "+" : "") + money(day), clsOf(day), last ? signedPct(day / last * 100) + " vs yesterday's close" : ""),
+      card("Cash", money(n("cash"))),
+      card("Buying power", money(n("buying_power")), "", `margin x${a.multiplier || "?"}`),
+      card("Stocks owned", money(n("long_market_value")), "", `${pos.length} position${pos.length === 1 ? "" : "s"}`),
+      card("Open P/L", (upl >= 0 ? "+" : "") + money(upl), clsOf(upl), "on current positions"),
+      card("Short value", money(n("short_market_value"))),
+      card("Open orders", (d.open_orders || []).length),
+    ].join("");
+    const yes = v => v === true || v === "true" ? "Yes" : v === false || v === "false" ? "No" : (v ?? "–");
+    $("acFlags").innerHTML = [
+      card("Account", esc(a.account_number || "–"), "", "paper trading"), card("Status", esc(a.status || "–")),
+      card("Pattern day trader", yes(a.pattern_day_trader)), card("Day trades (5 days)", esc(a.daytrade_count ?? "–"), "", "PDT limit is 3 under $25k"),
+      card("Shorting", yes(a.shorting_enabled)), card("Options level", esc(a.options_trading_level ?? "–")),
+      card("Crypto", esc(a.crypto_status || "–")), card("Trading blocked", yes(a.trading_blocked)),
+      card("Opened", esc(a.created_at ? mdy(new Date(a.created_at)) : "–")),
+      card("Fractional shares", yes((d.configurations || {}).fractional_trading)),
+    ].join("");
+    const total = eq || 1;
+    this.tables.pos.setRows(pos.map(p => {
+      const o = {_raw: p};
+      for (const [k, v] of Object.entries(p)) o[k] = /^(qty|avg_entry_price|current_price|market_value|unrealized_pl|unrealized_intraday_pl|cost_basis|lastday_price)$/.test(k) ? f(v) : v;
+      o.unrealized_plpc = f(p.unrealized_plpc) * 100; o.change_today = f(p.change_today) * 100;
+      o.weight = Math.abs(o.market_value || 0) / total * 100;
+      return o;
+    }));
+    const ordRows = list => (Array.isArray(list) ? list : []).map(o => Object.assign({}, o, {_raw: o, qty: f(o.qty), filled_qty: f(o.filled_qty), limit_price: f(o.limit_price), stop_price: f(o.stop_price), filled_avg_price: f(o.filled_avg_price)}));
+    this.tables.open.setRows(ordRows(d.open_orders));
+    this.tables.closed.setRows(ordRows(d.closed_orders));
+    this.tables.act.setRows((Array.isArray(d.activities) ? d.activities : []).map(x => Object.assign({}, x, {_raw: x, qty: f(x.qty), price: f(x.price), net_amount: f(x.net_amount)})));
+    const h = d.portfolio_history || {};
+    const pts = (h.timestamp || []).map((t, i) => [t, h.equity[i]]).filter(p => p[1]);
+    this.hist = pts;
+    this.drawHist();
+  },
+  drawHist() {
+    const pts = this.hist || [];
+    $("acChartNote").textContent = pts.length < 2 ? "Not enough history yet; the chart fills in as the account ages." : "";
+    drawChart($("acChart"), {dates: pts.map(p => mdy(new Date(p[0] * 1000)).slice(0, 5)), lines: [{v: pts.map(p => p[1]), color: "#2e6db4", width: 2}], fmtY: v => "$" + Math.round(v).toLocaleString(), baseline: pts.length ? pts[0][1] : undefined});
+  },
+};
+TAB_HOOKS.account = () => Account.init();
+
+// =====================================================================
+//  BREAKOUT: run, results, performance, history
+// =====================================================================
+const FIELD_HELP = [
+  ["Fields in every row"],
+  ["scanner", "Which list the row belongs to: early or breakout", ""],
+  ["symbol", "Stock ticker", ""],
+  ["name", "Company name from Alpaca", ""],
+  ["score", "Early-warning score, 0 to 100 (for breakouts, the score the day before the breakout)", "Higher = stronger setup; 60 is the default cut-off"],
+  ["price", "Latest daily closing price", ""],
+  ["accumulation_score", "Buying-pressure component, 0 to 100", "Built from cmf20, up_down_vol_ratio and obv_new_high; setups below 50 are dropped by default"],
+  ["tightening_score", "Price-range tightening component, 0 to 100", "Built from atr_ratio_10_50, bb_width_pctile, nr7 and (by default) vol_trend_10_50; setups below 60 are dropped by default"],
+  ["rs_score", "Relative-strength component, 0 to 100", "Built from rs_rank, rs_change_63d_pct and rs_line_new_high"],
+  ["rs_rank", "Performance rank against every stock scanned, 1 (weakest) to 99 (strongest)", "80+ = market leader"],
+  ["insider_buys", "Number of unplanned open-market insider purchases in the lookback window", "0 = none found"],
+  ["insider_buy_value", "Total dollar value of those purchases", ""],
+  ["insider_latest", "Date of the most recent purchase (mm-dd-yyyy 00:00)", ""],
+  ["insiders", "Names of the insiders who bought, as filed with the SEC", "10% owners (e.g. a fund) count as insiders"],
+  ["summary", "One-line, plain-English reading of the row", ""],
+  ["market_ok", "Was the market healthy at scan time: SPY above its 50-day average", "false = weak market; breakouts fail more often"],
+  ["market_note", "SPY's price, its 50-day average and the gap between them", ""],
+  ["Setup signals (both lists)"],
+  ["pocket_pivot", "true if the stock had at least one pocket pivot in the last 10 days", "An up day with more volume than any down day in the 10 days before it: a sign funds are buying"],
+  ["pocket_pivots_10d", "How many pocket pivots in the last 10 trading days", "2+ = repeated buying"],
+  ["last_pocket_pivot", "Date of the most recent pocket pivot", ""],
+  ["pocket_pivot_today", "The latest bar itself was a pocket pivot", ""],
+  ["ma_stacked", "Moving averages in bullish order: price > 10-day EMA > 21-day EMA > 50-day > 200-day, with the 50 and 200 rising", "true = a strong, orderly uptrend"],
+  ["ma_stack_score", "How many of those 6 checks pass (0-6)", "5-6 = nearly stacked"],
+  ["ema10 / ema21", "10-day and 21-day exponential moving averages", "Short-term trend lines"],
+  ["vcp", "Volatility contraction pattern: 2+ pullbacks in the base, each at least 10% shallower than the last, the latest 10% or less", "true = sellers drying up, a classic pre-breakout base"],
+  ["vcp_contractions", "Number of pullbacks found in the last 60 days, since the base's high", ""],
+  ["vcp_depths", "Depth of each pullback, oldest first, e.g. 21/11/6%", "Shrinking numbers = tightening"],
+  ["adr_pct", "Average daily range: the typical high-to-low move over 20 days, as % of price", "Under 2% = sleepy; 3-6% = moves well; above 8% = very wild"],
+  ["setup_bonus", "Points added to the score: +5 each for a pocket pivot, stacked averages and a VCP", "0-15; turn off with --no-setup-bonus"],
+  ["Early-warning fields"],
+  ["pivot", "Highest high of the 15 days before today: the resistance a breakout must clear", "The price to watch"],
+  ["pct_to_pivot", "How far the price is below the pivot, in %", "Smaller = closer to breaking out"],
+  ["insider_bonus", "Points added for insider buying: 10 for any unplanned purchase, 15 if two or more insiders bought or the total is $250,000+", "0 = none found"],
+  ["cmf20", "Chaikin Money Flow over 20 days, from -1 to +1: are closes near the day's high on heavy volume?", "Above 0 = buying pressure; 0.1+ is strong"],
+  ["up_down_vol_ratio", "Volume on up days divided by volume on down days, last 50 days", "Above 1 = more volume on up days"],
+  ["obv_new_high", "On-Balance Volume at a 50-day high", "true = volume flow keeps rising"],
+  ["vol_trend_10_50", "Average volume of the last 10 days divided by the 50 days before that (for breakouts: as of the day before)", "Below 0.8 = drying up (classic quiet base); above 1.2 = rising"],
+  ["rvol_today", "Latest day's volume divided by its 50-day average", "Above 1 = busier than normal today"],
+  ["atr_ratio_10_50", "Average daily range over 10 days divided by 50 days", "Below 1 = ranges shrinking; 0.7 or less is tight"],
+  ["bb_width_pctile", "Bollinger Band width compared with the last 120 days, as a percentile", "Low = unusually tight (0 = tightest in six months)"],
+  ["range10_pct", "High-to-low range of the last 10 days as % of price", "Smaller = tighter base"],
+  ["nr7", "Today's range is the narrowest of the last 7 days", "true = coiling"],
+  ["rs_line_new_high", "The stock/SPY ratio is at a 50-day high", "true = outperforming the market now"],
+  ["rs_change_63d_pct", "Change in the stock/SPY ratio over about 3 months, in %", "Positive = beating the S&P 500"],
+  ["sma50", "50-day simple moving average", "Must be above sma200 (uptrend filter)"],
+  ["sma200", "200-day simple moving average", "Price must be above it (uptrend filter)"],
+  ["avg_dollar_volume", "Average dollars traded per day, last 20 days", "Liquidity"],
+  ["as_of", "Date of the daily bar the row is based on", ""],
+  ["Breakout fields"],
+  ["grade", "Setup quality before the breakout: A = pre-breakout score 70+, B = 60 to 69, C = below 60", "A = broke out of a tight, accumulating base"],
+  ["breakout_date", "Date of the breakout bar (mm-dd-yyyy 00:00)", ""],
+  ["days_ago", "Trading days between the breakout and the latest bar", "0 = the latest day"],
+  ["breakout_close", "Closing price on the breakout day", ""],
+  ["resistance", "The level it broke through", ""],
+  ["resistance_type", "How resistance was defined, e.g. \"15-day range top\" or \"52-week high\"", "Set with --resistance"],
+  ["pct_above_resistance", "How far the breakout close cleared resistance, in %", "Large gaps can mean a chase"],
+  ["rel_volume", "Breakout-day volume divided by the 50-day average", "1.5 or more by default; 2+ is strong"],
+  ["close_position", "Where the close sat in the day's range, 0 = low, 1 = high", "Near 1 = buyers held control into the close"],
+  ["volume", "Breakout-day volume", ""],
+  ["avg_volume_50", "50-day average volume before the breakout", ""],
+  ["was_early_warning", "The stock met the early-warning score the day before", "true = the scanner saw it coming"],
+];
+const BO_COLS = [
+  {key: "symbol", label: "Symbol"}, {key: "scanner", label: "Scanner"}, {key: "grade", label: "Grade"}, {key: "score", label: "Score", dec: 1},
+  {key: "price", label: "Price", money: true}, {key: "pivot", label: "Pivot", money: true}, {key: "pct_to_pivot", label: "% below pivot", pct: true, nocolor: true},
+  {key: "resistance", label: "Resistance", money: true}, {key: "pct_above_resistance", label: "% above res", pct: true},
+  {key: "rel_volume", label: "Rel volume", dec: 2}, {key: "vol_trend_10_50", label: "Vol trend 10/50", dec: 2}, {key: "rvol_today", label: "Vol today x", dec: 2},
+  {key: "breakout_date", label: "Breakout date", type: "date"}, {key: "accumulation_score", label: "Accum", dec: 1}, {key: "tightening_score", label: "Tight", dec: 1},
+  {key: "rs_score", label: "RS score", dec: 1}, {key: "rs_rank", label: "RS rank"}, {key: "insider_buys", label: "Insider buys"},
+  {key: "insider_buy_value", label: "Insider $", big: true}, {key: "insider_latest", label: "Last insider buy", type: "date"},
+  {key: "pocket_pivot", label: "Pocket pivot"}, {key: "ma_stacked", label: "MAs stacked"}, {key: "vcp", label: "VCP"},
+  {key: "vcp_depths", label: "VCP pullbacks"}, {key: "adr_pct", label: "ADR %", dec: 2}, {key: "setup_bonus", label: "Setup pts"},
+  {key: "market_ok", label: "Market OK"}, {key: "name", label: "Company"}, {key: "summary", label: "Summary", type: "long"}];
+for (const c of BO_COLS) { const h = FIELD_HELP.find(r => r[0] === c.key); if (h) c.help = h[1]; }
+const BO_DEFAULTS = {boMode: "both", boMinP: 5, boMaxP: 100, boMinDV: 10, boTop: 50, boMinScore: 60, boPivot: 10, boTight: 60, boAccum: 50,
+  boVol: "dryup", boMkt: "50", boRes: "auto", boRvol: 1.5, boWithin: 1, boInsDays: 30, boSkipWeak: false, boNoIns: false, boEtf: false,
+  boAdr: 0, boReqStack: false, boReqVcp: false, boReqPp: false, boNoSetup: false};
+
+const Breakout = {
+  files: [],
+  init() {
+    $("boSubs").onclick = e => { const b = e.target.closest("button[data-sub]"); if (b) this.sub(b.dataset.sub); };
+    const saved = store.get("bo:form", {});
+    for (const [id, dv] of Object.entries(BO_DEFAULTS)) { const el = $(id), v = id in saved ? saved[id] : dv; if (el.type === "checkbox") el.checked = !!v; else el.value = v; }
+    $("boDefaults").onclick = () => { store.del("bo:form"); for (const [id, dv] of Object.entries(BO_DEFAULTS)) { const el = $(id); if (el.type === "checkbox") el.checked = dv; else el.value = dv; } toast("Defaults restored"); };
+    $("boRun").onclick = () => this.run();
+    this.table = new DataTable("boTable", {key: "bo:results", columns: BO_COLS, extraHidden: true, sort: {key: "score", dir: -1},
+      empty: "Pick a scan file above, or run a scan.", fileBase: () => ($("boFile").value || "scan").replace(/\.json$/, ""),
+      prefilter: r => !this.list || r.scanner === this.list,
+      actions: [{label: "Field help", title: "What every column means", fn: () => this.fieldHelp()}]});
+    $("boListSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; $$("#boListSeg button").forEach(x => x.classList.toggle("on", x === b)); this.list = b.dataset.v; this.table.render(); };
+    $("boFile").onchange = () => this.loadFile($("boFile").value);
+    $("boFileReload").onclick = () => this.refreshFiles();
+    $("boToPerf").onclick = () => { if (!$("boFile").value) return; this.sub("bo-perf"); $("pfFile").value = $("boFile").value; Perf.loadFile($("boFile").value); };
+    Perf.init(); History.init();
+    this.refreshFiles(true);
+  },
+  sub(id) {
+    $$("#boSubs button").forEach(b => b.classList.toggle("on", b.dataset.sub === id));
+    $$("#tab-breakout .sub").forEach(s => s.classList.toggle("on", s.id === id));
+    store.set("bo:sub", id);
+  },
+  async refreshFiles(first) {
+    try { this.files = (await api("/api/files")).files.filter(x => /(^|\/)bo_.*_scan\.json$/i.test(x.name)).sort((a, b) => b.name.split("/").pop().localeCompare(a.name.split("/").pop())); } catch (e) { this.files = []; }
+    const opts = this.files.map(x => `<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("") || `<option value="">No bo_ scan files yet</option>`;
+    const cur = $("boFile").value, pcur = $("pfFile").value;
+    $("boFile").innerHTML = opts; $("pfFile").innerHTML = `<option value="">choose a scan file...</option>` + opts;
+    if (cur && this.files.some(x => x.name === cur)) $("boFile").value = cur;
+    if (pcur) $("pfFile").value = pcur;
+    if (first && this.files.length) this.loadFile(this.files[0].name);
+  },
+  async loadFile(name, rows) {
+    if (!name) return;
+    try {
+      if (!rows) { const res = await fetch("/api/file?name=" + encodeURIComponent(name)); if (!res.ok) throw new Error((await res.json()).error); rows = JSON.parse(decodeBuffer(await res.arrayBuffer())); }
+      $("boFile").value = name;
+      this.table.setRows(rows);
+      const e = rows.filter(r => r.scanner === "early").length, b = rows.filter(r => r.scanner === "breakout").length;
+      const meta = this.files.find(x => x.name === name);
+      $("boFileInfo").textContent = `${rows.length} picks: ${b} breakouts, ${e} early warning` + (meta ? ` · saved ${mdyhm(new Date(meta.mtime * 1000))}` : "");
+    } catch (err) { $("boFileInfo").className = "status error"; $("boFileInfo").textContent = "Could not open " + name + ": " + err.message; }
+  },
+  async run() {
+    const form = {}; for (const id of Object.keys(BO_DEFAULTS)) { const el = $(id); form[id] = el.type === "checkbox" ? el.checked : el.value; }
+    store.set("bo:form", form);
+    const p = {mode: form.boMode, min_price: form.boMinP, max_price: form.boMaxP, min_dollar_volume: (parseFloat(form.boMinDV) || 0) * 1e6,
+      top: form.boTop, min_score: form.boMinScore, pivot_pct: form.boPivot, min_tight: form.boTight, min_accum: form.boAccum,
+      vol_mode: form.boVol, market_ma: form.boMkt, resistance: form.boRes, min_rvol: form.boRvol, within: form.boWithin,
+      insider_days: form.boInsDays, skip_weak_market: form.boSkipWeak, no_insider: form.boNoIns, include_etfs: form.boEtf,
+      min_adr: form.boAdr, require_stacked: form.boReqStack, require_vcp: form.boReqVcp, require_pocket_pivot: form.boReqPp, no_setup_bonus: form.boNoSetup,
+      symbols: parseTickers($("boSyms").value)};
+    if (!p.no_insider && !settings().ua && !(window.SERVER && window.SERVER.sec_user_agent)) toast("No SEC name/email set, so the insider check may be skipped. Add it in Settings.", false, 7000);
+    try {
+      const rows = await runJob("breakout", withUA(p), {status: $("boStatus"), log: $("boLog"), run: $("boRun"), cancel: $("boCancel"), keepLog: true});
+      await this.refreshFiles();
+      const newest = this.files.length ? this.files[0].name : "latest scan";
+      this.loadFile(newest, rows);
+      this.sub("bo-results");
+      toast(`Scan finished: ${rows.length} picks`);
+    } catch (e) { /* message already shown */ }
+  },
+  fieldHelp() {
+    let html = `<input type="search" id="fhQ" placeholder="Search fields..." style="width:100%;margin-bottom:8px"><table class="help" id="fhT"></table>`;
+    modal("Breakout scan fields", html);
+    const draw = () => {
+      const q = $("fhQ").value.trim().toLowerCase(); let out = "", grp = null;
+      for (const r of FIELD_HELP) {
+        if (r.length === 1) { grp = r[0]; continue; }
+        if (q && !r.join(" ").toLowerCase().includes(q)) continue;
+        if (grp) { out += `<tr class="group"><td colspan="3">${esc(grp)}</td></tr>`; grp = null; }
+        out += `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="muted">${esc(r[2] || "")}</td></tr>`;
+      }
+      $("fhT").innerHTML = out || "<tr><td>No match</td></tr>";
+    };
+    $("fhQ").oninput = draw; draw();
+  },
+};
+
+const Perf = {
+  rows: [], perf: null, timer: null, name: "",
+  init() {
+    this.table = new DataTable("pfTable", {key: "bo:perf", empty: "Pick a scan file above.", sort: {key: "pct", dir: -1},
+      fileBase: () => "performance_" + (this.name || "scan").replace(/\.json$/, ""),
+      rowClass: r => typeof r.pct !== "number" ? "" : r.pct > 0 ? "up" : r.pct < 0 ? "down" : "",
+      onView: v => this.summary(v),
+      columns: [{key: "symbol", label: "Symbol"}, {key: "scanner", label: "Scanner"}, {key: "grade", label: "Grade"}, {key: "score", label: "Score", dec: 1},
+        {key: "entry", label: "Scan price", money: true, computed: true}, {key: "cur", label: "Current price", money: true, computed: true},
+        {key: "chg", label: "Change $", money: true, signed: true, computed: true}, {key: "pct", label: "Change %", pct: true, computed: true},
+        {key: "vs", label: "vs SPY (pts)", pct: true, plain: true, computed: true, help: "Change % minus SPY's change % over the same days"},
+        {key: "best", label: "Best since %", pct: true, computed: true, help: "Highest high after the scan date vs the scan price"},
+        {key: "worst", label: "Worst since %", pct: true, computed: true, help: "Lowest low after the scan date vs the scan price"},
+        {key: "pl", label: "P/L $", money: true, signed: true, computed: true}, {key: "days", label: "Days held", computed: true},
+        {key: "vol_trend_10_50", label: "Vol trend", dec: 2}, {key: "pocket_pivot", label: "Pocket pivot"}, {key: "ma_stacked", label: "MAs stacked"},
+        {key: "vcp", label: "VCP"}, {key: "adr_pct", label: "ADR %", dec: 2}, {key: "name", label: "Company"}], extraHidden: true});
+    $("pfDollars").value = store.get("pf:dollars", 1000);
+    $("pfFile").onchange = () => this.loadFile($("pfFile").value);
+    $("pfGo").onclick = () => this.prices();
+    $("pfDate").onchange = () => this.prices();
+    $("pfCol").onchange = () => this.compute();
+    $("pfDollars").oninput = () => { store.set("pf:dollars", $("pfDollars").value); this.compute(); };
+    $("pfAuto").onchange = e => { clearInterval(this.timer); this.timer = e.target.checked ? setInterval(() => { if (this.rows.length && !document.hidden) this.prices(); }, 60000) : null; };
+  },
+  async loadFile(name) {
+    if (!name) return;
+    try {
+      const res = await fetch("/api/file?name=" + encodeURIComponent(name)); if (!res.ok) throw new Error((await res.json()).error);
+      let data = JSON.parse(decodeBuffer(await res.arrayBuffer()));
+      if (!Array.isArray(data)) data = Object.values(data).find(Array.isArray) || [];
+      this.rows = data.filter(r => r && typeof r === "object" && (r.symbol || r.ticker));
+      this.name = name;
+      const keys = [...new Set(this.rows.flatMap(r => Object.keys(r)))];
+      const numeric = keys.filter(k => this.rows.some(r => typeof r[k] === "number"));
+      const guess = ["price", "entry_price", "breakout_close", "last_close", "close"].find(k => numeric.includes(k));
+      $("pfCol").innerHTML = numeric.map(k => `<option ${k === guess ? "selected" : ""}>${esc(k)}</option>`).join("");
+      const dates = this.rows.flatMap(r => ["as_of", "breakout_date", "entry_date"].map(k => isoFromAny(r[k]))).filter(Boolean).sort();
+      const fromName = /(\d{4}-\d{2}-\d{2})/.exec(name);
+      $("pfDate").value = dates.length ? dates[dates.length - 1] : fromName ? fromName[1] : "";
+      this.perf = null; this.compute(); this.prices();
+    } catch (e) { $("pfStatus").className = "status error"; $("pfStatus").textContent = "Could not open " + name + ": " + e.message; }
+  },
+  async prices() {
+    if (!this.rows.length) return;
+    const start = $("pfDate").value; if (!start) return toast("Set the scan date first", false);
+    const syms = [...new Set(this.rows.map(r => String(r.symbol || r.ticker).toUpperCase()))].filter(t => TICKER_RE.test(t) && !t.includes("/"));
+    $("pfStatus").className = "status"; $("pfStatus").innerHTML = `<span class="spinner"></span>Getting current prices for ${syms.length} tickers...`;
+    try {
+      this.perf = await api("/api/performance?" + new URLSearchParams({symbols: syms.join(","), start}));
+      $("pfStatus").textContent = `Prices updated ${new Date().toLocaleTimeString()} · scan date ${fmtDateText(start)}`;
+      this.compute();
+    } catch (e) { $("pfStatus").className = "status error"; $("pfStatus").textContent = "Could not get prices: " + e.message; }
+  },
+  compute() {
+    const pc = $("pfCol").value, dollars = parseFloat($("pfDollars").value) || 0, P = this.perf || {}, spy = P.spy || {};
+    this.spyPct = spy.price && spy.close_on_start ? (spy.price / spy.close_on_start - 1) * 100 : null;
+    const out = this.rows.map(r => {
+      const sym = String(r.symbol || r.ticker).toUpperCase(), p = (P.symbols || {})[sym] || {};
+      const o = Object.assign({}, r, {_raw: r, symbol: sym, entry: typeof r[pc] === "number" ? r[pc] : null, cur: typeof p.price === "number" ? p.price : null, days: p.days_since,
+        insider: Array.isArray(r.insiders) ? r.insiders.length > 0 : !!r.insiders});
+      if (o.entry && o.cur) { o.chg = o.cur - o.entry; o.pct = (o.cur / o.entry - 1) * 100; o.vs = this.spyPct !== null ? o.pct - this.spyPct : null; o.pl = dollars * o.pct / 100; }
+      if (o.entry && p.high_since) o.best = (p.high_since / o.entry - 1) * 100;
+      if (o.entry && p.low_since) o.worst = (p.low_since / o.entry - 1) * 100;
+      return o;
+    });
+    this.table.setRows(out);
+  },
+  stats(list) {
+    const d = list.filter(o => typeof o.pct === "number"); if (!d.length) return null;
+    const p = d.map(o => o.pct).sort((a, b) => a - b), vs = d.filter(o => typeof o.vs === "number");
+    const avg = (arr, k) => { const v = arr.map(o => o[k]).filter(x => typeof x === "number"); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    return {n: d.length, up: d.filter(o => o.pct > 0).length, down: d.filter(o => o.pct < 0).length, avg: avg(d, "pct"),
+      med: p.length % 2 ? p[(p.length - 1) / 2] : (p[p.length / 2 - 1] + p[p.length / 2]) / 2, pl: d.reduce((a, o) => a + (o.pl || 0), 0),
+      beat: vs.length ? vs.filter(o => o.vs > 0).length / vs.length * 100 : null, avgVs: avg(vs, "vs"),
+      best: d.reduce((a, o) => o.pct > a.pct ? o : a), worst: d.reduce((a, o) => o.pct < a.pct ? o : a), avgBest: avg(d, "best"), avgWorst: avg(d, "worst")};
+  },
+  summary(list) {
+    const s = this.stats(list); $("pfSummary").hidden = !s; if (!s) return;
+    const dollars = parseFloat($("pfDollars").value) || 0, spy = (this.perf || {}).spy || {};
+    const card = (k, v, c, sub) => `<div class="card"><div class="k">${k}</div><div class="v ${c || ""}">${v}</div>${sub ? `<div class="s">${sub}</div>` : ""}</div>`;
+    const $m = v => (v >= 0 ? "+$" : "-$") + Math.abs(v).toLocaleString(undefined, {maximumFractionDigits: 0});
+    $("pfCards").innerHTML = [
+      card("Picks priced", s.n, "", `${s.up} up · ${s.down} down`), card("Win rate", (s.up / s.n * 100).toFixed(0) + "%", s.up / s.n >= .5 ? "pos" : "neg", "share of picks that are up"),
+      card("Average change", signedPct(s.avg), clsOf(s.avg), "median " + signedPct(s.med)),
+      card("SPY same period", signedPct(this.spyPct), clsOf(this.spyPct), spy.close_on_start ? `$${spy.close_on_start.toFixed(2)} → $${(spy.price || 0).toFixed(2)}` : ""),
+      card("Avg vs SPY", s.avgVs === null ? "–" : (s.avgVs > 0 ? "+" : "") + s.avgVs.toFixed(2) + " pts", clsOf(s.avgVs), s.beat === null ? "" : `${s.beat.toFixed(0)}% beat SPY`),
+      card(`P/L at $${dollars.toLocaleString()} each`, $m(s.pl), clsOf(s.pl), `on $${(dollars * s.n).toLocaleString()} invested`),
+      card("Best pick", esc(s.best.symbol), "pos", signedPct(s.best.pct)), card("Worst pick", esc(s.worst.symbol), "neg", signedPct(s.worst.pct)),
+      card("Avg best since", signedPct(s.avgBest), clsOf(s.avgBest), "if sold at the high"), card("Avg worst since", signedPct(s.avgWorst), clsOf(s.avgWorst), "deepest dip after scan")].join("");
+    const groups = [["Scanner", o => o.scanner || null], ["Grade", o => o.scanner === "breakout" ? o.grade || null : null],
+      ["Score", o => typeof o.score !== "number" ? null : o.score >= 80 ? "80+" : o.score >= 70 ? "70-79" : o.score >= 60 ? "60-69" : "under 60"],
+      ["Insider buying", o => o.insider ? "yes" : "no"],
+      ["Volume before scan", o => typeof o.vol_trend_10_50 !== "number" ? null : o.vol_trend_10_50 <= .8 ? "drying up" : o.vol_trend_10_50 >= 1.2 ? "rising" : "steady"],
+      ["Market at scan", o => o.market_ok === true ? "healthy" : o.market_ok === false ? "weak" : null],
+      ["Pocket pivot", o => typeof o.pocket_pivot === "boolean" ? (o.pocket_pivot ? "yes" : "no") : null],
+      ["Stacked averages", o => typeof o.ma_stacked === "boolean" ? (o.ma_stacked ? "yes" : "no") : null],
+      ["VCP", o => typeof o.vcp === "boolean" ? (o.vcp ? "yes" : "no") : null],
+      ["Daily range", o => typeof o.adr_pct !== "number" ? null : o.adr_pct < 2 ? "under 2%" : o.adr_pct < 4 ? "2-4%" : "4%+"]];
+    let h = "<table><tr><th>Group</th><th>Value</th><th class='num'>Picks</th><th class='num'>Win rate</th><th class='num'>Avg change</th><th class='num'>Avg vs SPY</th><th class='num'>P/L $</th></tr>";
+    for (const [g, fn] of groups) {
+      const b = {}; list.forEach(o => { const k = fn(o); if (k !== null && typeof o.pct === "number") (b[k] = b[k] || []).push(o); });
+      for (const k of Object.keys(b).sort()) {
+        const t = this.stats(b[k]);
+        h += `<tr><td>${g}</td><td>${esc(k)}</td><td class="num">${t.n}</td><td class="num">${(t.up / t.n * 100).toFixed(0)}%</td><td class="num ${clsOf(t.avg)}">${signedPct(t.avg)}</td><td class="num ${clsOf(t.avgVs)}">${t.avgVs === null ? "–" : t.avgVs.toFixed(2) + " pts"}</td><td class="num ${clsOf(t.pl)}">${$m(t.pl)}</td></tr>`;
+      }
+    }
+    $("pfBreak").innerHTML = h + "</table>";
+  },
+};
+
+const History = {
+  init() {
+    const fmtCol = k => /^(win_rate|beat_spy)_/.test(k) ? {fmt: v => v === null || v === undefined ? "" : v.toFixed(0) + "%"} : /^(avg_ret|avg_vs_spy|ret_|spy_|excess_)/.test(k) ? {pct: true} : {};
+    this.fmtCol = fmtCol;
+    this.sum = new DataTable("hsSummary", {key: "bo:hist:sum", empty: "Press Run history check.", stars: false});
+    this.picks = new DataTable("hsPicks", {key: "bo:hist:picks", empty: "", rowClass: r => typeof r.ret_to_date !== "number" ? "" : r.ret_to_date > 0 ? "up" : r.ret_to_date < 0 ? "down" : ""});
+    $("hsRun").onclick = () => this.run();
+  },
+  async run() {
+    try {
+      const res = await runJob("tracker", {horizons: $("hsH").value, all_appearances: $("hsAll").checked}, {status: $("hsStatus"), run: $("hsRun")});
+      const cols = rows => inferColumns(rows).map(c => Object.assign(c, this.fmtCol(c.key), {label: c.key.replace(/_/g, " ")}));
+      this.sum.setRows(res.summary, {columns: cols(res.summary)});
+      this.picks.setRows(res.picks, {columns: cols(res.picks)});
+    } catch (e) {}
+  },
+};
+TAB_HOOKS.breakout = () => { Breakout.init(); Breakout.sub(store.get("bo:sub", "bo-run")); };
+
+// =====================================================================
+//  INSIDER TRADES
+// =====================================================================
+const EXEC_RE = /director|officer|chief|ceo|cfo|coo|president|vp|vice|counsel|treasurer|secretary|chair/i;
+const CEO_RE = /\bceo\b|chief executive|\bcfo\b|chief financial/i;
+const Insider = {
+  raw: [], mode: "all", view: "trades", chips: new Set(),
+  init() {
+    $("inDays").value = store.get("insider:days", 7);
+    $("inDaysT").value = store.get("insider:daysT", 90);
+    $("inSaveDays").onclick = () => { store.set("insider:days", +$("inDays").value || 7); toast(`Default saved: last ${$("inDays").value} days`); };
+    $("inSaveDaysT").onclick = () => { store.set("insider:daysT", +$("inDaysT").value || 90); toast(`Default saved: last ${$("inDaysT").value} days`); };
+    $("inMode").onclick = e => { const b = e.target.closest("button"); if (b) this.setMode(b.dataset.v); };
+    $("inView").onclick = e => { const b = e.target.closest("button"); if (!b) return; this.view = b.dataset.v; $$("#inView button").forEach(x => x.classList.toggle("on", x === b)); this.render(); };
+    $("inChips").onclick = e => { const c = e.target.closest(".chip"); if (!c) return; const k = c.dataset.f; this.chips.has(k) ? this.chips.delete(k) : this.chips.add(k); c.classList.toggle("on"); this.render(); };
+    $("inRun").onclick = () => this.run();
+    $("inFileLoad").onclick = () => this.loadFolderFile();
+    $("inSave").onclick = () => this.save();
+    this.table = new DataTable("inTable", {key: "insider:trades", empty: "Choose how to search above, then press Find insider trades.", stars: false});
+    const tab = $("tab-insider");
+    tab.addEventListener("dragover", e => e.preventDefault());
+    tab.addEventListener("drop", async e => { e.preventDefault(); const fl = e.dataTransfer.files[0]; if (!fl) return;
+      try { this.setRows(JSON.parse(decodeBuffer(await fl.arrayBuffer())), fl.name); } catch (err) { toast("Not a valid JSON file: " + err.message, false); } });
+    this.setMode(store.get("insider:mode", "all"));
+  },
+  setMode(m) {
+    if (!this.table) { this.pendingMode = m; return; }
+    this.mode = m; store.set("insider:mode", m);
+    $$("#inMode button").forEach(b => b.classList.toggle("on", b.dataset.v === m));
+    $("inRowAll").hidden = m !== "all"; $("inRowTick").hidden = m !== "tickers"; $("inRowFile").hidden = m !== "file";
+    $("inRowOpts").hidden = m === "file";
+    $("inModeNote").textContent = m === "all" ? "Every Form 4 filed with the SEC. A week is a few thousand filings: the first run takes a few minutes, repeats are fast (cached)."
+      : m === "tickers" ? "Reads each company's own filings, so even a year of history takes seconds." : "Open an insider .json saved earlier (from this tab or insider_scan.py).";
+    if (m === "file") this.listFiles();
+  },
+  async listFiles() {
+    try {
+      const files = (await api("/api/files")).files;
+      const ins = files.filter(x => /insider/i.test(x.name)), other = files.filter(x => !/insider/i.test(x.name));
+      $("inFile").innerHTML = ins.concat(other).map(x => `<option>${esc(x.name)}</option>`).join("");
+    } catch (e) { toast(e.message, false); }
+  },
+  async loadFolderFile() {
+    const n = $("inFile").value; if (!n) return;
+    try { const r = await fetch("/api/file?name=" + encodeURIComponent(n)); this.setRows(JSON.parse(decodeBuffer(await r.arrayBuffer())), n); }
+    catch (e) { toast("Could not open " + n + ": " + e.message, false); }
+  },
+  async run() {
+    const p = {codes: $("inCodes").value, min_value: $("inMin").value, no_plan: $("inNoPlan").checked};
+    let tool;
+    if (this.mode === "all") { tool = "insider_scan"; p.days = $("inDays").value; }
+    else { tool = "insider_lookup"; p.days = $("inDaysT").value; p.symbols = parseTickers($("inSyms").value); if (!p.symbols.length) return toast("Enter at least one ticker", false); }
+    try {
+      const rows = await runJob(tool, withUA(p), {status: $("inStatus"), log: $("inLog"), run: $("inRun"), cancel: $("inCancel")});
+      this.setRows(rows, (this.mode === "all" ? `insider_all_${p.days}d` : `insider_tickers_${p.days}d`));
+    } catch (e) {}
+  },
+  setRows(rows, label) {
+    if (!Array.isArray(rows)) rows = Object.values(rows || {}).find(Array.isArray) || [];
+    const seen = new Set();
+    this.raw = rows.filter(r => r && typeof r === "object").filter(r => {
+      const k = [r.accession, r.trade_date, r.code, r.shares, r.price, r.security, r.insider].join("|");
+      if (seen.has(k)) return false; seen.add(k); return true;
+    });
+    this.label = label || "insider";
+    $("inResultsBar").hidden = false;
+    $("inStatus").className = "status"; $("inStatus").textContent = `${this.raw.length.toLocaleString()} trades loaded` + (rows.length !== this.raw.length ? ` (${rows.length - this.raw.length} duplicates removed)` : "");
+    this.render();
+  },
+  filtered() {
+    const c = this.chips;
+    return this.raw.filter(r => {
+      if ((c.has("buys") || c.has("sells")) && !((c.has("buys") && r.code === "P") || (c.has("sells") && r.code === "S"))) return false;
+      if (c.has("execs") && !EXEC_RE.test(r.role || "")) return false;
+      if (c.has("ceo") && !CEO_RE.test(r.role || "")) return false;
+      if (c.has("owners") && !/10%/.test(r.role || "")) return false;
+      if (c.has("noplan") && r.plan_10b5_1) return false;
+      if (c.has("common") && r.derivative) return false;
+      if (c.has("big") && (r.value || 0) < 1e6) return false;
+      return true;
+    });
+  },
+  groupCompanies(rows) {
+    const g = {};
+    for (const r of rows) {
+      const k = r.ticker || r.company || "?";
+      const o = g[k] = g[k] || {ticker: r.ticker, company: r.company, buys: 0, buyers: new Set(), buy_value: 0, sells: 0, sellers: new Set(), sell_value: 0, last_trade: "", first_trade: "9999", names: new Set()};
+      if (r.code === "P") { o.buys++; o.buyers.add(r.insider); o.buy_value += r.value || 0; }
+      if (r.code === "S") { o.sells++; o.sellers.add(r.insider); o.sell_value += r.value || 0; }
+      if (r.trade_date > o.last_trade) o.last_trade = r.trade_date;
+      if (r.trade_date < o.first_trade) o.first_trade = r.trade_date;
+      o.names.add(r.insider);
+    }
+    return Object.values(g).map(o => ({ticker: o.ticker, company: o.company, buyers: o.buyers.size, buys: o.buys, buy_value: o.buy_value,
+      sellers: o.sellers.size, sells: o.sells, sell_value: o.sell_value, net_value: o.buy_value - o.sell_value,
+      first_trade: o.first_trade === "9999" ? "" : o.first_trade, last_trade: o.last_trade, insiders: [...o.names].filter(Boolean).slice(0, 6).join("; ")}));
+  },
+  render() {
+    const rows = this.filtered();
+    const buys = rows.filter(r => r.code === "P"), sells = rows.filter(r => r.code === "S");
+    const comp = this.groupCompanies(rows), clusters = comp.filter(c => c.buyers >= 2);
+    const biggest = buys.reduce((a, r) => (r.value || 0) > (a ? a.value || 0 : -1) ? r : a, null);
+    const card = (k, v, c, s) => `<div class="card"><div class="k">${k}</div><div class="v ${c || ""}">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
+    const sum = a => a.reduce((s, r) => s + (r.value || 0), 0);
+    $("inCards").innerHTML = [card("Trades", rows.length.toLocaleString(), "", `${comp.length.toLocaleString()} companies`),
+      card("Buys", buys.length.toLocaleString(), "pos", bigMoney(sum(buys))), card("Sells", sells.length.toLocaleString(), "neg", bigMoney(sum(sells))),
+      card("Cluster buys", clusters.length, clusters.length ? "pos" : "", "2+ insiders buying the same stock"),
+      card("Biggest buy", biggest ? esc(biggest.ticker || "?") : "–", "pos", biggest ? bigMoney(biggest.value) + " · " + esc((biggest.insider || "").split(";")[0].slice(0, 30)) : "")].join("");
+    const T = this.table;
+    if (this.view === "trades") {
+      T.opts.rowClass = r => r.code === "P" ? "up" : r.code === "S" ? "down" : "";
+      T.setRows(rows, {key: "insider:trades", columns: [{key: "trade_date", label: "Trade date", type: "date"}, {key: "ticker", label: "Ticker"}, {key: "company", label: "Company", type: "text"},
+        {key: "insider", label: "Insider", type: "text"}, {key: "role", label: "Role"}, {key: "action", label: "Action"}, {key: "shares", label: "Shares"},
+        {key: "price", label: "Price", money: true}, {key: "value", label: "Value", big: true}, {key: "shares_after", label: "Shares after"},
+        {key: "plan_10b5_1", label: "10b5-1 plan"}, {key: "ownership", label: "Owned"}, {key: "security", label: "Security"}, {key: "derivative", label: "Derivative"},
+        {key: "filed_date", label: "Filed", type: "date"}, {key: "url", label: "Filing", linkText: "SEC filing"}, {key: "code", label: "Code"}], sort: {key: "value", dir: -1}});
+    } else if (this.view === "people") {
+      const g = {};
+      for (const r of rows) {
+        const k = r.insider || "?", o = g[k] = g[k] || {insider: k, role: r.role, companies: new Set(), trades: 0, buy_value: 0, sell_value: 0, last_trade: ""};
+        o.companies.add(r.ticker); o.trades++; if (r.code === "P") o.buy_value += r.value || 0; if (r.code === "S") o.sell_value += r.value || 0;
+        if (r.trade_date > o.last_trade) o.last_trade = r.trade_date;
+      }
+      T.opts.rowClass = r => r.buy_value > r.sell_value ? "up" : r.sell_value > r.buy_value ? "down" : "";
+      T.setRows(Object.values(g).map(o => Object.assign(o, {companies: [...o.companies].filter(Boolean).join(", ")})), {key: "insider:people", columns: [
+        {key: "insider", label: "Insider", type: "text"}, {key: "role", label: "Role"}, {key: "companies", label: "Tickers"}, {key: "trades", label: "Trades"},
+        {key: "buy_value", label: "Bought $", big: true}, {key: "sell_value", label: "Sold $", big: true}, {key: "last_trade", label: "Last trade", type: "date"}], sort: {key: "buy_value", dir: -1}});
+    } else {
+      const list = this.view === "cluster" ? clusters : comp;
+      T.opts.rowClass = r => r.net_value > 0 ? "up" : r.net_value < 0 ? "down" : "";
+      T.setRows(list, {key: "insider:" + this.view, columns: [{key: "ticker", label: "Ticker"}, {key: "company", label: "Company", type: "text"},
+        {key: "buyers", label: "Insiders buying", help: "Different people who bought"}, {key: "buys", label: "Buys"}, {key: "buy_value", label: "Bought $", big: true},
+        {key: "sellers", label: "Insiders selling"}, {key: "sells", label: "Sells"}, {key: "sell_value", label: "Sold $", big: true},
+        {key: "net_value", label: "Net $", big: true, signed: true, help: "Bought minus sold"}, {key: "first_trade", label: "First trade", type: "date"},
+        {key: "last_trade", label: "Last trade", type: "date"}, {key: "insiders", label: "Who", type: "long"}],
+        sort: this.view === "cluster" ? {key: "buyers", dir: -1} : {key: "net_value", dir: -1}});
+    }
+  },
+  async save() {
+    if (!this.raw.length) return;
+    const d = new Date(), name = `insiders/${this.label}_${todayIso()}_${pad(d.getHours())}-${pad(d.getMinutes())}.json`;
+    try { const r = await api("/api/save", {body: {name, rows: this.raw}}); toast(`Saved ${r.rows} trades as ${r.saved}`); }
+    catch (e) { toast(e.message, false); }
+  },
+};
+TAB_HOOKS.insider = () => { Insider.init(); if (Insider.pendingMode) Insider.setMode(Insider.pendingMode); };
+
+// =====================================================================
+//  STOCK CHECK
+// =====================================================================
+const MA_COLS = [{key: "symbol", label: "Symbol"}, {key: "price", label: "Price", money: true}, {key: "above_both", label: "Above both"},
+  {key: "above_50", label: "Above 50"}, {key: "above_200", label: "Above 200"}, {key: "pct_vs_sma50", label: "% vs 50-day", pct: true},
+  {key: "pct_vs_sma200", label: "% vs 200-day", pct: true}, {key: "sma50", label: "50-day SMA", money: true}, {key: "sma200", label: "200-day SMA", money: true},
+  {key: "sma50_vs_sma200_pct", label: "50 vs 200 %", pct: true}, {key: "sma50_trend", label: "50-day trend"}, {key: "sma200_trend", label: "200-day trend"},
+  {key: "days_above_sma50", label: "Days > 50"}, {key: "days_above_sma200", label: "Days > 200"}, {key: "cross_type", label: "Last cross"},
+  {key: "cross_date", label: "Cross date", type: "date"}, {key: "high_52w", label: "52w high", money: true}, {key: "low_52w", label: "52w low", money: true},
+  {key: "pct_from_52w_high", label: "% from high", pct: true}, {key: "pct_from_52w_low", label: "% from low", pct: true},
+  {key: "volume_last_day", label: "Volume"}, {key: "avg_volume_50d", label: "Avg vol 50d"}, {key: "volume_vs_avg_pct", label: "Vol vs avg %", pct: true},
+  {key: "summary", label: "Summary", type: "long"}];
+const RSI_COLS = [{key: "symbol", label: "Symbol"}, {key: "rsi", label: "RSI", dec: 2}, {key: "zone", label: "Zone"}, {key: "signal", label: "Signal"},
+  {key: "rsi_prev", label: "Prev RSI", dec: 2}, {key: "rsi_change", label: "RSI change", pct: true, plain: true}, {key: "rsi_direction", label: "Direction"},
+  {key: "bars_in_zone", label: "Bars in zone"}, {key: "rsi_min_20", label: "20-bar low", dec: 2}, {key: "rsi_max_20", label: "20-bar high", dec: 2},
+  {key: "price", label: "Price", money: true}, {key: "price_change_pct", label: "Price chg %", pct: true}, {key: "bar_time", label: "Bar time", type: "date"},
+  {key: "summary", label: "Summary", type: "long"}];
+function maFlatten(r) {
+  const o = Object.assign({}, r, {_raw: r});
+  o.cross_type = r.last_cross ? r.last_cross.type : (r.error ? "" : "none in range");
+  o.cross_date = r.last_cross ? r.last_cross.date : "";
+  if (r.error) o.summary = "Error: " + r.error;
+  delete o.last_cross;
+  return o;
+}
+const Check = {
+  mode: "ma",
+  init() {
+    this.table = new DataTable("ckTable", {key: "check:ma", columns: MA_COLS, extraHidden: true, empty: "Enter tickers and press Check.",
+      rowClass: r => this.mode === "ma" ? (r.above_both ? "up" : r.above_50 === false && r.above_200 === false ? "down" : "")
+        : (r.zone === "oversold" ? "up" : r.zone === "overbought" ? "down" : "")});
+    $("ckMode").onclick = e => { const b = e.target.closest("button"); if (!b) return; this.mode = b.dataset.v; $$("#ckMode button").forEach(x => x.classList.toggle("on", x === b));
+      $("ckMaOpts").hidden = this.mode !== "ma"; $("ckRsiOpts").hidden = this.mode !== "rsi"; };
+    $("ckRun").onclick = () => this.run();
+    $("ckSyms").value = store.get("check:last", "");
+  },
+  async run() {
+    const syms = parseTickers($("ckSyms").value); if (!syms.length) return toast("Enter at least one ticker", false);
+    store.set("check:last", $("ckSyms").value);
+    const p = this.mode === "ma" ? {symbols: syms, only_above: $("ckOnlyAbove").checked}
+      : {symbols: syms, period: $("ckPeriod").value, timeframe: $("ckTf").value, overbought: $("ckOb").value, oversold: $("ckOs").value, only: $("ckOnly").value};
+    try {
+      const rows = await runJob(this.mode, p, {status: $("ckStatus"), run: $("ckRun")});
+      this.table.setRows(this.mode === "ma" ? rows.map(maFlatten) : rows.map(r => Object.assign({}, r, {summary: r.error ? "Error: " + r.error : r.summary})),
+        {key: "check:" + this.mode, columns: this.mode === "ma" ? MA_COLS : RSI_COLS});
+    } catch (e) {}
+  },
+};
+TAB_HOOKS.check = () => Check.init();
+
+// =====================================================================
+//  TICKER LOOKUP
+// =====================================================================
+const Lookup = {
+  data: null, range: 252, intra: {},
+  init() {
+    if (this.ready) return; this.ready = true;
+    $("lkGo").onclick = () => this.load($("lkSym").value);
+    $("lkSym").addEventListener("keydown", e => { if (e.key === "Enter") this.load($("lkSym").value); });
+    this.initPline();
+    this.range = store.get("lookup:range", 252);
+    this.showMa = store.get("lookup:showMa", true);
+    this.showRsi = store.get("lookup:showRsi", true);
+    const paintToggles = () => {
+      $("lkMaToggle").textContent = this.showMa ? "Hide trend lines" : "Show trend lines";
+      $("lkRsiToggle").textContent = this.showRsi ? "Hide RSI" : "Show RSI";
+      $("lkArrowToggle").textContent = $("lkCross").checked ? "Hide arrows" : "Show arrows";
+      $("lkRsiRow").hidden = $("lkRsi").hidden = !this.showRsi;
+      const needLines = this.showMa || $("lkCross").checked;            // the line settings drive both lines and arrows
+      for (const el of [$("lkMaSet"), $("lkMaReset")]) el.style.display = needLines ? "" : "none";
+      for (const el of [$("lkCrossLbl"), $("lkCrossPair"), $("lkSimBtn")]) el.style.display = $("lkCross").checked ? "" : "none";
+      $("lkMaSet").previousElementSibling.style.display = needLines ? "" : "none";   // the "Trend lines:" label
+    };
+    this.paintToggles = paintToggles;
+    $("lkCross").checked = store.get("lookup:cross", true);
+    paintToggles();
+    $("lkArrowToggle").onclick = () => { $("lkCross").checked = !$("lkCross").checked; store.set("lookup:cross", $("lkCross").checked); paintToggles(); this.chart(); };
+    $("lkMaToggle").onclick = () => { this.showMa = !this.showMa; store.set("lookup:showMa", this.showMa); paintToggles(); this.chart(); };
+    $("lkRsiToggle").onclick = () => { this.showRsi = !this.showRsi; store.set("lookup:showRsi", this.showRsi); paintToggles(); this.chart(); };
+    $("lkRsiN").value = store.get("lookup:rsiN", 14);
+    $("lkRsiN").onchange = () => { $("lkRsiN").value = this.rsiN(); store.set("lookup:rsiN", this.rsiN()); this.chart(); };
+    $("lkCrossPair").value = store.get("lookup:crossPair", "auto");
+
+    $("lkSimBtn").onclick = () => this.showResults();
+    $("lkCrossPair").onchange = () => { store.set("lookup:crossPair", $("lkCrossPair").value); this.chart(); };
+    $$("#lkRange button").forEach(x => x.classList.toggle("on", x.dataset.v === String(this.range)));
+    this.drawMaSet();
+    $("lkMaReset").onclick = () => { store.del("lookup:ma"); this.drawMaSet(); this.chart(); };
+    $("lkMaSet").addEventListener("change", () => {
+      const ma = $$("#lkMaSet .maset").map(el => {
+        let n = parseInt(el.querySelector("input").value); if (isNaN(n) || n < 2) n = ""; if (n > 500) n = 500;
+        return {t: el.querySelector("select").value, n};
+      });
+      store.set("lookup:ma", ma); this.drawMaSet(); this.chart();
+    });
+    $("lkRange").onclick = e => { const b = e.target.closest("button"); if (!b) return; this.range = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; store.set("lookup:range", this.range); $$("#lkRange button").forEach(x => x.classList.toggle("on", x === b)); this.chart(); };
+    $("lkTos").onclick = () => this.data && openTos(this.data.symbol);
+    $("lkAddWl").onclick = () => this.data && Watch.addPrompt([this.data.symbol]);
+    $("lkIns").onclick = () => this.insiders();
+    $("lkRecent").onclick = e => { const c = e.target.closest(".chip"); if (c) this.load(c.textContent); };
+    this.scans = new DataTable("lkScans", {key: "lookup:scans", empty: "Not in any saved bo_ scan.", stars: false, columns: [{key: "as_of", label: "Data date", type: "date"},
+      {key: "scanner", label: "Scanner"}, {key: "grade", label: "Grade"}, {key: "score", label: "Score", dec: 1}, {key: "price", label: "Price then", money: true},
+      {key: "change", label: "Change since", pct: true, computed: true}, {key: "file", label: "Scan file"}, {key: "summary", label: "Summary", type: "long"}]});
+    this.ins = new DataTable("lkInsTable", {key: "lookup:ins", empty: "Press Load insider trades.", stars: false, rowClass: r => r.code === "P" ? "up" : r.code === "S" ? "down" : "",
+      columns: [{key: "trade_date", label: "Trade date", type: "date"}, {key: "insider", label: "Insider", type: "text"}, {key: "role", label: "Role"}, {key: "action", label: "Action"},
+        {key: "shares", label: "Shares"}, {key: "price", label: "Price", money: true}, {key: "value", label: "Value", big: true}, {key: "plan_10b5_1", label: "10b5-1"},
+        {key: "derivative", label: "Derivative"}, {key: "url", label: "Filing", linkText: "SEC filing"}], extraHidden: true});
+    this.recent();
+    window.addEventListener("resize", () => { if (this.data && $("tab-lookup").classList.contains("active")) this.chart(); });
+  },
+  open(sym) { showTab("lookup"); this.init(); this.load(sym); },
+  recent(add) {
+    let r = store.get("lookup:recent", []);
+    if (add) { r = [add, ...r.filter(x => x !== add)].slice(0, 10); store.set("lookup:recent", r); }
+    $("lkRecent").innerHTML = r.map(s => `<span class="chip">${esc(s)}</span>`).join("");
+  },
+  async load(sym) {
+    sym = String(sym || "").trim().toUpperCase(); if (!sym) return;
+    $("lkSym").value = sym;
+    $("lkStatus").className = "status"; $("lkStatus").innerHTML = `<span class="spinner"></span>Loading ${esc(sym)}...`;
+    try { this.data = await api("/api/lookup?symbol=" + encodeURIComponent(sym)); }
+    catch (e) { $("lkStatus").className = "status error"; $("lkStatus").textContent = e.message; return; }
+    $("lkStatus").textContent = ""; this.recent(sym); (this.plines || []).forEach(l => l.p = null);
+    const d = this.data;
+    $("lkBody").hidden = false;
+    $("lkH").textContent = d.symbol; $("lkName").textContent = [d.name, d.exchange].filter(Boolean).join(" · ");
+    $("lkPx").textContent = money(d.price); $("lkChg").innerHTML = `<span class="${clsOf(d.chg_1d)}">${signedPct(d.chg_1d)} today</span>`;
+    $("lkPxT").textContent = d.price_time ? "last trade " + fmtDateText(d.price_time) + " (IEX)" : "";
+    const s = encodeURIComponent(d.symbol);
+    $("lkLinks").innerHTML = [["SEC filings", `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${s}&owner=include&count=40`],
+      ["Finviz", `https://finviz.com/quote.ashx?t=${s}`], ["Yahoo Finance", `https://finance.yahoo.com/quote/${s}`],
+      ["Nasdaq", `https://www.nasdaq.com/market-activity/stocks/${s.toLowerCase()}`], ["TradingView", `https://www.tradingview.com/symbols/${s}/`]]
+      .map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t} &#8599;</a>`).join(" &nbsp; ");
+    const card = (k, v, c, sub) => `<div class="card"><div class="k">${k}</div><div class="v ${c || ""}">${v}</div>${sub ? `<div class="s">${sub}</div>` : ""}</div>`;
+    const vs = k => d["pct_vs_" + k] === undefined ? "" : signedPct(d["pct_vs_" + k]);
+    const rsiZone = d.rsi14 === null || d.rsi14 === undefined ? "" : d.rsi14 >= 70 ? "overbought" : d.rsi14 <= 30 ? "oversold" : "neutral";
+    $("lkCards").innerHTML = [
+      card("20-day average", money(d.sma20), clsOf(d.pct_vs_sma20), vs("sma20") + " vs price"),
+      card("50-day average", money(d.sma50), clsOf(d.pct_vs_sma50), vs("sma50") + " vs price"),
+      card("200-day average", money(d.sma200), clsOf(d.pct_vs_sma200), vs("sma200") + " vs price"),
+      card("RSI (14 day)", d.rsi14 === null || d.rsi14 === undefined ? "–" : d.rsi14.toFixed(1), rsiZone === "overbought" ? "neg" : rsiZone === "oversold" ? "pos" : "", rsiZone),
+      card("Daily move (ATR)", d.atr14_pct === null || d.atr14_pct === undefined ? "–" : d.atr14_pct.toFixed(2) + "%", "", "typical day's range"),
+      card("Avg $ volume", bigMoney(d.avg_dollar_volume_50), "", "per day, 50-day avg"),
+      card("1 week", signedPct(d.chg_5d), clsOf(d.chg_5d)), card("1 month", signedPct(d.chg_1m), clsOf(d.chg_1m)),
+      card("3 months", signedPct(d.chg_3m), clsOf(d.chg_3m)), card("6 months", signedPct(d.chg_6m), clsOf(d.chg_6m)), card("1 year", signedPct(d.chg_1y), clsOf(d.chg_1y)),
+      card("From 52w high", signedPct(d.pct_from_high), clsOf(d.pct_from_high)),
+      card("Shortable", d.shortable ? "Yes" : "No", "", d.easy_to_borrow ? "easy to borrow" : ""),
+    ].join("");
+    if (d.high_52w && d.low_52w) {
+      const pos = Math.max(0, Math.min(1, (d.price - d.low_52w) / (d.high_52w - d.low_52w)));
+      $("lkRangeDot").style.left = `calc(${(pos * 100).toFixed(1)}% - 2px)`; $("lkLo").textContent = money(d.low_52w); $("lkHi").textContent = money(d.high_52w);
+    }
+    this.chart();
+    this.scans.setRows((d.scan_hits || []).map(h => Object.assign({}, h, {change: h.price && d.price ? (d.price / h.price - 1) * 100 : null})));
+    this.ins.setRows([]); $("lkInsStatus").textContent = "";
+  },
+  maSettings() { const m = store.get("lookup:ma", MA_DEFAULT); return MA_DEFAULT.map((dflt, i) => Object.assign({}, dflt, m[i] || {})); },
+  drawMaSet() {
+    $("lkMaSet").innerHTML = this.maSettings().map((m, i) => `<span class="maset" title="Line ${i + 1}: simple (SMA) or exponential (EMA) average over this many trading days. Leave empty to hide.">
+      <i style="background:${MA_COLORS[i]}"></i><select>${["SMA", "EMA"].map(t => `<option ${t === m.t ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <input type="number" min="2" max="500" placeholder="off" value="${m.n}"></span>`).join("");
+  },
+  drawOverlay() {                          // up to two draggable horizontal price lines
+    this.drawVline();
+    const cv = $("lkOverlay"), geo = $("lkChart")._geo, dpr = window.devicePixelRatio || 1;
+    const W = cv.clientWidth, H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+    $("lkPlineNote").textContent = "";
+    const shown = this.plines.filter(l => l.show);
+    if (!shown.length || !geo || geo.n < 2) { cv.style.pointerEvents = "none"; return; }
+    cv.style.pointerEvents = "auto";
+    const {L, R, T, ph, lo, hi, price} = geo, last = price[price.length - 1];
+    const yOf = p => T + ph * (1 - (p - lo) / (hi - lo)), xAt = i => L + (W - L - R) * i / (geo.n - 1);
+    const fmt = p => "$" + p.toFixed(p >= 1 ? 2 : 4);
+    for (const l of shown) {                // start position, or back on the chart if it fell off
+      if (l.p === null || l.p === undefined || l.p < lo || l.p > hi) l.p = l.id === 1 ? last : Math.max(lo + (hi - lo) * .1, Math.min(hi - (hi - lo) * .1, last * 0.95));
+      l.y = yOf(l.p);
+    }
+    if (shown.length === 2) {               // light band between the two lines
+      const [a, b] = shown;
+      g.fillStyle = "rgba(120,130,145,.07)"; g.fillRect(L, Math.min(a.y, b.y), W - L - R, Math.abs(a.y - b.y));
+    }
+    const notes = [];
+    for (const l of shown) {
+      g.strokeStyle = l.color; g.lineWidth = 1; g.beginPath(); g.moveTo(L, l.y + .5); g.lineTo(W - R, l.y + .5); g.stroke();
+      let hits = 0, lastHit = null;
+      for (let i = 1; i < price.length; i++) {
+        const a = price[i - 1], b = price[i];
+        if (a === null || b === null || a === undefined || b === undefined) continue;
+        if ((a - l.p) * (b - l.p) <= 0 && a !== b) {
+          const xx = xAt(i - 1 + (l.p - a) / (b - a));
+          g.fillStyle = "#e07b00"; g.strokeStyle = "#fff"; g.lineWidth = 1.5;
+          g.beginPath(); g.arc(xx, l.y, 4, 0, Math.PI * 2); g.fill(); g.stroke();
+          hits++; lastHit = i;
+        }
+      }
+      const hw = R - 4, hh = 18, hx = W - R + 2;
+      g.fillStyle = l.color; g.beginPath();
+      if (g.roundRect) g.roundRect(hx, l.y - hh / 2, hw, hh, 4); else g.rect(hx, l.y - hh / 2, hw, hh);
+      g.fill();
+      g.fillStyle = "#fff"; g.font = "bold 11px Segoe UI"; g.textBaseline = "middle"; g.fillText(fmt(l.p), hx + 5, l.y + .5);
+      g.fillStyle = l.color; for (let k = 0; k < 3; k++) g.fillRect(L + 2 + k * 4, l.y - 4, 2, 8);
+      const pct = last ? (l.p / last - 1) * 100 : 0;
+      notes.push(`Line ${l.id} ${fmt(l.p)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% from now; touched ${hits}×${lastHit !== null && geo.dates[lastHit] ? ", last " + geo.dates[lastHit] : ""})`);
+    }
+    if (shown.length === 2) {                 // % gap shown on the upper line, measured up from the lower line
+      const top = shown[0].p >= shown[1].p ? shown[0] : shown[1], bot = top === shown[0] ? shown[1] : shown[0];
+      const gap = (top.p / bot.p - 1) * 100, txt = `${gap >= 0 ? "+" : ""}${gap.toFixed(2)}%`;
+      g.font = "bold 11px Segoe UI"; g.textBaseline = "middle";
+      const tw = g.measureText(txt).width + 12, px = W - R + 2 - tw - 3, hh = 18;
+      g.fillStyle = "#ffffff"; g.strokeStyle = top.color; g.lineWidth = 1.2; g.beginPath();
+      if (g.roundRect) g.roundRect(px, top.y - hh / 2, tw, hh, 4); else g.rect(px, top.y - hh / 2, tw, hh);
+      g.fill(); g.stroke();
+      g.fillStyle = top.color; g.fillText(txt, px + 6, top.y + .5);
+    }
+    if (shown.length === 2) {
+      const hiL = Math.max(shown[0].p, shown[1].p), loL = Math.min(shown[0].p, shown[1].p);
+      const inside = last >= loL && last <= hiL ? "price is between them" : last > hiL ? "price is above both" : "price is below both";
+      notes.push(`range ${fmt(loL)}–${fmt(hiL)} = ${((hiL / loL - 1) * 100).toFixed(2)}%, ${inside}`);
+    }
+    $("lkPlineNote").textContent = notes.join(" · ") + " · drag a line by its price tag or the line itself; double-click to reset";
+  },
+  initPline() {
+    const cv = $("lkOverlay");
+    this.initVline();
+    this.plines = [{id: 1, color: "#c62828", show: store.get("lookup:pline", false), p: null, key: "lookup:pline", btn: "lkPlineToggle"},
+                   {id: 2, color: "#1b8a3c", show: store.get("lookup:pline2", false), p: null, key: "lookup:pline2", btn: "lkPline2Toggle"}];
+    const paint = () => this.plines.forEach(l => { $(l.btn).textContent = (l.show ? "Hide line " : "Show line ") + l.id; });
+    paint();
+    this.plines.forEach(l => { $(l.btn).onclick = () => { l.show = !l.show; store.set(l.key, l.show); paint(); this.drawOverlay(); }; });
+    const nearest = e => {                  // the shown line under the mouse (within 7 px), if any
+      const r = cv.getBoundingClientRect(), yy = e.clientY - r.top;
+      let best = null;
+      for (const l of this.plines) if (l.show && l.y !== undefined && Math.abs(yy - l.y) <= 7 && (!best || Math.abs(yy - l.y) < Math.abs(yy - best.y))) best = l;
+      return best;
+    };
+    const toPrice = e => {
+      const geo = $("lkChart")._geo, r = cv.getBoundingClientRect();
+      const yy = Math.max(geo.T, Math.min(geo.T + geo.ph, e.clientY - r.top));
+      return geo.lo + (1 - (yy - geo.T) / geo.ph) * (geo.hi - geo.lo);
+    };
+    cv.addEventListener("pointerdown", e => { if (e.button !== 0) return; const l = nearest(e); if (!l) return; this.dragLine = l; cv.setPointerCapture(e.pointerId); e.preventDefault(); });
+    cv.addEventListener("pointermove", e => {
+      if (this.dragLine) { this.dragLine.p = toPrice(e); this.drawOverlay(); return; }
+      cv.style.cursor = nearest(e) ? "ns-resize" : "default";
+    });
+    const end = e => { if (this.dragLine) { this.dragLine = null; try { cv.releasePointerCapture(e.pointerId); } catch (x) {} } };
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+    cv.addEventListener("dblclick", e => { const l = nearest(e); if (l) { l.p = null; this.drawOverlay(); } });
+  },
+  drawVline() {                            // vertical slider through the price chart and the RSI chart
+    const el = $("lkVline"), cv = $("lkChart"), geo = cv._geo, v = this.vline;
+    if (!v) return;
+    $("lkVlineToggle").textContent = v.show ? "Hide slider" : "Show slider";
+    if (!v.show || !geo || geo.n < 2) { el.hidden = true; return; }
+    el.hidden = false;
+    const n = geo.n, i = Math.max(0, Math.min(n - 1, Math.round(v.f * (n - 1)))); v.i = i;
+    const pw = geo.W - geo.L - geo.R, x = geo.L + pw * i / (n - 1);
+    const sr = $("lkStack").getBoundingClientRect(), cr = cv.getBoundingClientRect(), rsi = $("lkRsi");
+    const rsiOn = this.showRsi !== false && !rsi.hidden, rr = rsiOn ? rsi.getBoundingClientRect() : null;
+    const top = cr.top - sr.top, bottom = (rsiOn ? rr.bottom : cr.top + geo.T + geo.ph) - sr.top;
+    Object.assign(el.style, {left: (cr.left - sr.left + x - 7) + "px", top: top + "px", height: (bottom - top) + "px"});
+    const p = geo.price[i], d1 = $("lkVdot1"), d2 = $("lkVdot2");
+    d1.hidden = p === null || p === undefined;
+    if (!d1.hidden) d1.style.top = (geo.T + geo.ph * (1 - (p - geo.lo) / (geo.hi - geo.lo)) - 5) + "px";
+    const r = rsiOn && this.lastRsi && this.lastRsi.length === n ? this.lastRsi[i] : null;
+    d2.hidden = r === null || r === undefined || isNaN(r);
+    if (!d2.hidden) d2.style.top = (rr.top - cr.top + 6 + (rr.height - 14) * (1 - r / 100) - 5) + "px";
+    const t = this.sim && this.sim.times.length === n ? this.sim.times[i] : null;
+    const when = t ? (this.sim.daily ? fmtDateText(t) : fmtDateText(t).slice(0, 16)) : geo.dates[i];
+    const last = geo.price[n - 1], pct = p && last ? (p / last - 1) * 100 : null;
+    const tag = $("lkVtag");
+    tag.textContent = `${when} · ${money(p)}${pct === null || i === n - 1 ? "" : ` (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% vs now)`}${d2.hidden ? "" : ` · RSI ${r.toFixed(1)}`}`;
+    if (x > geo.L + pw * 0.55) { tag.style.left = ""; tag.style.right = "22px"; } else { tag.style.right = ""; tag.style.left = "22px"; }
+  },
+  initVline() {
+    const el = $("lkVline");
+    this.vline = {show: store.get("lookup:vline", false), f: 0.5};
+    $("lkVlineToggle").textContent = this.vline.show ? "Hide slider" : "Show slider";
+    $("lkVlineToggle").onclick = () => { this.vline.show = !this.vline.show; store.set("lookup:vline", this.vline.show); this.drawVline(); if (this.vline.show) el.focus({preventScroll: true}); };
+    const setFromX = clientX => {
+      const geo = $("lkChart")._geo; if (!geo) return;
+      const cr = $("lkChart").getBoundingClientRect(), pw = geo.W - geo.L - geo.R;
+      this.vline.f = Math.max(0, Math.min(1, (clientX - cr.left - geo.L) / pw)); this.drawVline();
+    };
+    el.addEventListener("pointerdown", e => { if (e.button !== 0) return; this.vDrag = true; el.classList.add("drag"); el.setPointerCapture(e.pointerId); el.focus({preventScroll: true}); e.preventDefault(); });
+    el.addEventListener("pointermove", e => { if (this.vDrag) setFromX(e.clientX); });
+    const end = e => { if (!this.vDrag) return; this.vDrag = false; el.classList.remove("drag"); try { el.releasePointerCapture(e.pointerId); } catch (x) {} };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+    el.addEventListener("dblclick", () => { this.vline.f = 1; this.drawVline(); });
+    el.addEventListener("keydown", e => {
+      const geo = $("lkChart")._geo; if (!geo || geo.n < 2 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+      const n = geo.n, step = e.shiftKey ? 10 : 1;
+      let i = this.vline.i ?? Math.round(this.vline.f * (n - 1));
+      i = e.key === "Home" ? 0 : e.key === "End" ? n - 1 : i + (e.key === "ArrowLeft" ? -step : step);
+      this.vline.f = Math.max(0, Math.min(n - 1, i)) / (n - 1); this.drawVline(); e.preventDefault();
+    });
+  },
+  rsiN() { const v = parseInt($("lkRsiN").value); return Math.max(2, Math.min(100, isNaN(v) ? 14 : v)); },
+  drawRsiPanel(closes, from, unit) {
+    if (this.showRsi === false) return;
+    const n = this.rsiN(), vals = rsiSeries(closes, n).slice(from);
+    this.lastRsi = vals;
+    drawRsi($("lkRsi"), vals);
+    const last = vals.length ? vals[vals.length - 1] : null;
+    $("lkRsiNote").textContent = last === null || last === undefined
+      ? `Not enough history for a ${n}-${unit} RSI`
+      : `RSI(${n} ${unit}) ${last.toFixed(1)} · ${last >= 70 ? "overbought (may be stretched)" : last <= 30 ? "oversold (may be due a bounce)" : last >= 50 ? "neutral, buyers slightly in control" : "neutral, sellers slightly in control"} · red zone above 70 = overbought, green below 30 = oversold`;
+  },
+  maLines(closes, from, unit) {
+    const lines = [], series = [];
+    if (this.showMa === false && !$("lkCross").checked) return {lines, markers: [], crossTxt: ""};
+    this.maSettings().forEach((m, i) => {
+      if (!m.n) return;
+      if (m.n > closes.length) { toast(`Only ${closes.length} ${unit} of history; the ${m.n}-${unit.replace(/s$/, "")} line can't be drawn`, false); return; }
+      const v = (m.t === "EMA" ? emaSeries : smaSeries)(closes, m.n).slice(from);
+      if (this.showMa !== false) lines.push({v, color: MA_COLORS[i]});
+      series.push({i, n: m.n, t: m.t, v});
+    });
+    let markers = [], pair = null;
+    if ($("lkCross").checked && series.length >= 2) {
+      const sel = $("lkCrossPair").value;
+      if (sel === "auto") pair = series.slice().sort((a, b) => a.n - b.n).slice(0, 2);
+      else { const [a, b] = sel.split("-").map(Number); const A = series.find(s => s.i === a), B = series.find(s => s.i === b); if (A && B) pair = [A, B].sort((x, y) => x.n - y.n); }
+      if (pair) markers = findCrosses(pair[0].v, pair[1].v);
+    }
+    const crossTxt = !$("lkCross").checked ? "" : !pair ? " · cross arrows: pick two lines that are switched on" :
+      ` · ${pair[0].t} ${pair[0].n} × ${pair[1].t} ${pair[1].n}: ${markers.filter(m => m.up).length} up cross${markers.filter(m => m.up).length === 1 ? "" : "es"}, ${markers.filter(m => !m.up).length} down`;
+    return {lines, markers, crossTxt, pair: pair && `${pair[0].t} ${pair[0].n} × ${pair[1].t} ${pair[1].n}`};
+  },
+  async intradayChart() {
+    const warm = Math.min(500, Math.max(this.showRsi === false ? 0 : this.rsiN() * 4, ...(this.showMa === false && !$("lkCross").checked ? [0] : this.maSettings().map(m => +m.n || 0))));
+    const d = this.data, key = d.symbol + ":" + this.range + ":" + warm;
+    $("lkMaSet").style.opacity = 1; $("lkMaSet").title = "On 1D and 5D the trend lines count bars (5-minute or 15-minute), not days";
+    let x = this.intra[key];
+    if (!x || Date.now() - x._at > 60000) {
+      $("lkStatus").className = "status"; $("lkStatus").innerHTML = `<span class="spinner"></span>Loading ${{"1d": "today's", "5d": "5-day", "2w": "2-week", "1m": "1-month"}[this.range]} chart...`;
+      try { x = await api(`/api/intraday?symbol=${encodeURIComponent(d.symbol)}&range=${this.range}&warmup=${warm}`); x._at = Date.now(); this.intra[key] = x; $("lkStatus").textContent = ""; }
+      catch (e) { $("lkStatus").className = "status error"; $("lkStatus").textContent = "Intraday chart: " + e.message; return; }
+    }
+    if (this.data !== d || !isNaN(+this.range)) return;       // user moved on while loading
+    const all = x.bars || [], from = Math.min(x.window_start || 0, all.length), b = all.slice(from);
+    if (!b.length) { drawChart($("lkChart"), {dates: [], lines: []}); this.drawOverlay(); drawRsi($("lkRsi"), []); $("lkRsiNote").textContent = ""; $("lkChartNote").textContent = x.note || "No intraday data yet."; return; }
+    const tm = t => new Date(t).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+    const dt = t => { const z = new Date(t); return `${pad(z.getMonth() + 1)}-${pad(z.getDate())} ` + tm(t); };
+    const last = b[b.length - 1].c, base = x.range === "1d" && x.prev_close ? x.prev_close : b[0].o;
+    const chg = (last / base - 1) * 100;
+    const ma = this.maLines(all.map(r => r.c), from, "bars");
+    this.sim = {symbol: d.symbol, markers: ma.markers, pair: ma.pair, times: b.map(r => r.t), closes: b.map(r => r.c), daily: false,
+      barMin: parseInt(x.timeframe) || 5, rangeLabel: {"1d": "1D", "5d": "5D", "2w": "2W", "1m": "1M"}[x.range], timeframe: x.timeframe.replace("Min", "-minute") + " bars"};
+    this.drawRsiPanel(all.map(r => r.c), from, "bars");
+    drawChart($("lkChart"), {dates: b.map(r => x.range === "1d" ? tm(r.t) : dt(r.t)),
+      lines: [...(this.showMa === false ? [] : [{v: b.map(r => r.vwap), color: "#7c4dbe", width: 1.2}]), ...ma.lines, {v: b.map(r => r.c), color: chg >= 0 ? "#137a3d" : "#b42318", width: 1.8}],
+      vol: b.map(r => r.v), baseline: base, markers: ma.markers, fmtY: v => "$" + (v >= 100 ? v.toFixed(1) : v.toFixed(2))});
+    this.drawOverlay();
+    $("lkChartNote").textContent = `${x.range === "1d" ? "Day " + fmtDateText(x.sessions[x.sessions.length - 1]) : {"5d": "Last 5 trading days", "2w": "Last 2 weeks", "1m": "Last month"}[x.range]} · ${x.timeframe.replace("Min", "-minute")} bars, regular hours · ` +
+      `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}% vs ${x.range === "1d" && x.prev_close ? "previous close" : "first bar"} (dashed line)${this.showMa === false ? "" : " · purple = VWAP (average price paid that day, by volume)"}` +
+      (this.showMa === false ? "" : ` · trend lines in ${x.timeframe.replace("Min", "-minute")} bars`) + ma.crossTxt + (x.feed === "iex" ? " · IEX data only" : "");
+  },
+  chart() {
+    const d = this.data; if (!d || !d.bars) return;
+    this.sim = null;
+    if (isNaN(+this.range)) return this.intradayChart();
+    $("lkMaSet").style.opacity = 1; $("lkMaSet").title = ""; $("lkChartNote").textContent = "";
+    const closes = d.bars.map(b => b.c), n = Math.min(this.range, closes.length), from = closes.length - n;
+    const ma = this.maLines(closes, from, "days");
+    this.sim = {symbol: d.symbol, markers: ma.markers, pair: ma.pair, times: d.bars.slice(from).map(b => b.t), closes: closes.slice(from), daily: true,
+      rangeLabel: ($$("#lkRange button.on")[0] || {}).textContent || "", timeframe: "daily bars"};
+    this.drawRsiPanel(closes, from, "days");
+    const lines = [...ma.lines, {v: closes.slice(from), color: "#1b2430", width: 1.8}];
+    $("lkChartNote").textContent = ma.crossTxt.replace(/^ · /, "");
+    drawChart($("lkChart"), {dates: d.bars.slice(from).map(b => fmtDateText(b.t).slice(0, 5) + (n > 252 ? "-" + b.t.slice(2, 4) : "")),
+      lines, markers: ma.markers,
+      vol: d.bars.slice(from).map(b => b.v), fmtY: v => "$" + (v >= 100 ? v.toFixed(0) : v.toFixed(2))});
+    this.drawOverlay();
+  },
+  // ---- "Show results": paper-test the arrows (buy at green, sell at the next red) ----
+  simTrades() {
+    const s = this.sim, out = []; let open = null;
+    const ms = s.markers.slice().sort((a, b) => a.i - b.i);
+    for (const m of ms) {
+      if (m.up && !open) open = {bi: m.i};
+      else if (!m.up && open) { out.push({...open, si: m.i, open: false}); open = null; }
+    }
+    if (open) out.push({...open, si: s.closes.length - 1, open: true});
+    return {trades: out, skippedRed: ms.length && !ms[0].up ? 1 : 0};
+  },
+  showResults() {
+    const s = this.sim;
+    if (!s || !$("lkCross").checked) return toast("Turn the arrows on first", false);
+    if (!s.pair) return toast("Pick two trend lines for the arrows first", false);
+    if (!s.markers.some(m => m.up)) return toast("No green arrows on this chart, so there are no trades to test", false);
+    modal(`Arrow test: ${s.symbol} · ${s.rangeLabel}`, `
+      <p style="margin:6px 0 10px">Buys at the closing price of the bar with each <b style="color:#137a3d">green arrow</b> and sells at the close of the bar with the next
+        <b style="color:#b42318">red arrow</b>. Arrows: <b>${esc(s.pair)}</b> on ${esc(s.timeframe)}.</p>
+      <div class="row" style="gap:8px;margin-bottom:8px"><label class="small" style="font-weight:600">Dollars per trade
+        <input id="simAmt" type="number" min="1" step="100" style="width:110px;margin-left:6px"></label>
+        <label class="small"><input type="checkbox" id="simReinvest"> Reinvest (each trade uses what the last one ended with)</label></div>
+      <div id="simOut"></div>`);
+    $("simAmt").value = store.get("lookup:simAmt", 10000);
+    $("simReinvest").checked = store.get("lookup:simReinvest", false);
+    const go = () => { store.set("lookup:simAmt", +$("simAmt").value || 10000); store.set("lookup:simReinvest", $("simReinvest").checked); this.renderResults(); };
+    $("simAmt").oninput = go; $("simReinvest").onchange = go;
+    this.renderResults();
+  },
+  renderResults() {
+    const s = this.sim, amt0 = Math.max(1, +$("simAmt").value || 10000), reinvest = $("simReinvest").checked;
+    const {trades, skippedRed} = this.simTrades();
+    const when = t => s.daily ? fmtDateText(t) : fmtDateText(t).slice(0, 16);
+    const held = (a, b) => {
+      const n = b - a;
+      if (s.daily) return `${n} day${n === 1 ? "" : "s"}`;
+      const m = n * s.barMin, h = Math.floor(m / 60);
+      return h >= 6.5 * 2 ? `${(m / 390).toFixed(1)} days` : `${h ? h + "h " : ""}${m % 60 ? (m % 60) + "m" : h ? "" : "0m"}`.trim();
+    };
+    let pot = amt0, total = 0, wins = 0, losses = 0, barsIn = 0, best = null, worst = null;
+    const rows = trades.map((t, k) => {
+      const buy = s.closes[t.bi], sell = s.closes[t.si], stake = reinvest ? pot : amt0;
+      const sh = stake / buy, gain = sh * (sell - buy), pct = (sell / buy - 1) * 100;
+      pot += gain; total += gain; barsIn += t.si - t.bi;
+      if (gain > 0) wins++; else if (gain < 0) losses++;
+      if (!best || pct > best.pct) best = {pct, k}; if (!worst || pct < worst.pct) worst = {pct, k};
+      const cls = gain > 0 ? "up" : gain < 0 ? "down" : "";
+      return `<tr class="${cls}"><td class="num">${k + 1}</td><td>${when(s.times[t.bi])}</td><td class="num">${money(buy)}</td>
+        <td>${t.open ? "<i>still open</i><br><span class='small muted'>" + when(s.times[t.si]) + " (last price)</span>" : when(s.times[t.si])}</td><td class="num">${money(sell)}</td>
+        <td class="num">${sh >= 100 ? sh.toFixed(1) : sh.toFixed(3)}</td><td class="num">${money(stake, 0)}</td><td>${held(t.bi, t.si)}</td>
+        <td class="num ${gain > 0 ? "pos" : gain < 0 ? "neg" : ""}"><b>${money(gain)}</b></td><td class="num ${pct > 0 ? "pos" : pct < 0 ? "neg" : ""}">${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%</td></tr>`;
+    }).join("");
+    const first = s.closes[0], last = s.closes[s.closes.length - 1], bhPct = (last / first - 1) * 100, bh = amt0 * (last / first - 1);
+    const n = trades.length, sign = v => (v >= 0 ? "+" : "") + v.toFixed(2) + "%";
+    const totPct = reinvest ? (pot / amt0 - 1) * 100 : total / amt0 * 100;
+    const beat = total - bh;
+    $("simOut").innerHTML = `
+      <div style="overflow:auto"><table class="dt" style="width:100%;font-size:12.5px">
+        <thead><tr><th class="num">#</th><th>Bought</th><th class="num">Buy price</th><th>Sold</th><th class="num">Sell price</th><th class="num">Shares</th>
+          <th class="num">Invested</th><th>Held</th><th class="num">Gain / loss</th><th class="num">Return</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <h3>Summary</h3>
+      <dl>
+        <dt>Total gained / lost</dt><dd><b class="${total > 0 ? "pos" : total < 0 ? "neg" : ""}" style="font-size:16px">${money(total)}</b>
+          &nbsp;(${sign(totPct)} ${reinvest ? `· ${money(amt0, 0)} grew to ${money(pot)}` : `on ${money(amt0, 0)} per trade`})</dd>
+        <dt>Trades</dt><dd>${n} · ${wins} won, ${losses} lost${n ? ` · win rate ${(wins / n * 100).toFixed(0)}%` : ""}${trades.some(t => t.open) ? " · the last one is still open, priced at the latest close" : ""}</dd>
+        <dt>Average trade</dt><dd>${n ? sign(trades.reduce((a, t) => a + (s.closes[t.si] / s.closes[t.bi] - 1) * 100, 0) / n) : ""}${best ? ` · best #${best.k + 1} ${sign(best.pct)} · worst #${worst.k + 1} ${sign(worst.pct)}` : ""}</dd>
+        <dt>Time in the market</dt><dd>${(barsIn / Math.max(1, s.closes.length - 1) * 100).toFixed(0)}% of this chart (in cash the rest)</dd>
+        <dt>Buy and hold instead</dt><dd>${money(amt0, 0)} bought at the first bar (${money(first)}) and held to now (${money(last)}): <b class="${bh > 0 ? "pos" : bh < 0 ? "neg" : ""}">${money(bh)}</b> (${sign(bhPct)})</dd>
+        <dt>Verdict</dt><dd>${beat >= 0 ? `The arrows did <b class="pos">${money(beat)} better</b> than just holding` : `Just holding did <b class="neg">${money(-beat)} better</b> than following the arrows`} over this chart.</dd>
+      </dl>
+      <p class="small muted" style="margin-top:10px">A test on past prices only, not a promise. It ignores fees, the spread and slippage, and assumes you could trade at the close of the arrow's bar
+        (in real life you'd see the arrow at that close and fill a moment later). Buys fractional shares so every trade uses the full amount.
+        ${skippedRed ? "The first arrow on the chart is red, so it was skipped (nothing to sell yet). " : ""}Try other ranges and trend-line pairs to see if the signals hold up.</p>`;
+  },
+  async insiders() {
+    if (!this.data) return;
+    try {
+      const rows = await runJob("insider_lookup", withUA({symbols: [this.data.symbol], days: $("lkInsDays").value, codes: "P S"}), {status: $("lkInsStatus"), run: $("lkIns")});
+      this.ins.setRows(rows);
+      const b = rows.filter(r => r.code === "P"), s = rows.filter(r => r.code === "S");
+      $("lkInsStatus").textContent = `${b.length} buys (${bigMoney(b.reduce((a, r) => a + (r.value || 0), 0))}) · ${s.length} sells (${bigMoney(s.reduce((a, r) => a + (r.value || 0), 0))})`;
+    } catch (e) {}
+  },
+};
+TAB_HOOKS.lookup = () => Lookup.init();
+
+// =====================================================================
+//  IPO
+// =====================================================================
+const Ipo = {
+  init() {
+    this.table = new DataTable("ipTable", {key: "ipo", empty: "Press Get IPO calendar.", stars: false,
+      rowClass: r => typeof r.return_since_ipo_pct !== "number" ? "" : r.return_since_ipo_pct > 0 ? "up" : r.return_since_ipo_pct < 0 ? "down" : "",
+      columns: [{key: "status", label: "Status"}, {key: "expected_first_trade", label: "First trade (est)", type: "date"}, {key: "days_until_trading", label: "Days away"},
+        {key: "symbol", label: "Symbol"}, {key: "company", label: "Company", type: "text"}, {key: "exchange", label: "Exchange"}, {key: "price_low", label: "Price low", money: true},
+        {key: "price_high", label: "Price high", money: true}, {key: "ipo_price", label: "IPO price", money: true}, {key: "shares_offered", label: "Shares"},
+        {key: "deal_size_m", label: "Raising $M", dec: 1}, {key: "first_day_close", label: "Day-1 close", money: true}, {key: "first_day_pop_pct", label: "Day-1 pop", pct: true},
+        {key: "current_price", label: "Now", money: true}, {key: "return_since_ipo_pct", label: "Since IPO", pct: true},
+        {key: "return_since_first_close_pct", label: "Since day-1 close", pct: true}, {key: "alpaca_tradable", label: "On Alpaca"},
+        {key: "lockup_expires_est", label: "Lockup ends (est)", type: "date"}, {key: "size_note", label: "Note"}, {key: "nasdaq_url", label: "Details", linkText: "Nasdaq page"}], extraHidden: true});
+    $("ipRun").onclick = () => this.run();
+  },
+  async run() {
+    try {
+      const rows = await runJob("ipo", {days: $("ipDays").value, recent: $("ipRecent").value, min_size: $("ipMin").value, exchange: $("ipEx").value, filed: $("ipFiled").checked},
+        {status: $("ipStatus"), run: $("ipRun")});
+      this.table.setRows(rows);
+      const soon = rows.filter(r => /upcoming|soon/.test(r.status)).length, rec = rows.filter(r => r.status === "recently listed").length;
+      $("ipStatus").textContent = `${soon} coming up · ${rec} recently listed`;
+    } catch (e) {}
+  },
+};
+TAB_HOOKS.ipo = () => Ipo.init();
+
+// =====================================================================
+//  WATCHLISTS
+// =====================================================================
+const Watch = {
+  cur: null,
+  all() { return store.get("watchlists", {}); },
+  put(w) { store.set("watchlists", w); fillSources(); if (this.ready) this.list(); },
+  init() {
+    if (this.ready) return; this.ready = true;
+    $("wlNew").onclick = () => { const n = prompt("Name for the new watchlist:"); if (!n) return; const w = this.all(); if (!w[n.trim()]) w[n.trim()] = []; this.put(w); this.select(n.trim()); };
+    $("wlSave").onclick = () => this.save();
+    $("wlDel").onclick = () => { if (!this.cur || !confirm(`Delete the watchlist "${this.cur}"?`)) return; const w = this.all(); delete w[this.cur]; this.cur = null; this.put(w); this.select(Object.keys(w)[0]); };
+    $("wlTickers").oninput = () => $("wlCount").textContent = `${parseTickers($("wlTickers").value).length} tickers (not saved yet)`;
+    $("wlImpAlp").onclick = () => this.importAlpaca();
+    $("wlImpTick").onclick = () => this.importTick();
+    $("wlFile").onclick = () => this.toFile();
+    $("tab-watch").addEventListener("click", e => { const b = e.target.closest("button[data-send]"); if (!b) return;
+      const t = parseTickers($("wlTickers").value); if (!t.length) return toast("This watchlist is empty", false);
+      if (b.dataset.send === "quote") this.quotes(t); else sendTickers(b.dataset.send, t); });
+    $("wlList").onclick = e => { const d = e.target.closest("div[data-n]"); if (d) this.select(d.dataset.n); };
+    this.table = new DataTable("wlQuotes", {key: "watch:quotes", columns: MA_COLS, extraHidden: true, empty: "Press 'Quick quotes below' to see prices and trends for this list.",
+      rowClass: r => r.above_both ? "up" : r.above_50 === false && r.above_200 === false ? "down" : ""});
+    this.list(); this.select(store.get("watch:cur") || Object.keys(this.all())[0]);
+  },
+  list() {
+    const w = this.all();
+    $("wlList").innerHTML = Object.keys(w).sort((a, b) => a.localeCompare(b)).map(n => `<div data-n="${esc(n)}" class="${n === this.cur ? "on" : ""}"><span>${esc(n)}</span><span class="muted small">${w[n].length}</span></div>`).join("")
+      || `<p class="note">No watchlists yet. Press + New, import from Alpaca, or use "Tickers &#9662; → Add to a watchlist" on any table.</p>`;
+  },
+  select(n) {
+    const w = this.all(); if (!n || !w[n]) { this.cur = null; $("wlName").value = ""; $("wlTickers").value = ""; $("wlCount").textContent = ""; this.list(); return; }
+    this.cur = n; store.set("watch:cur", n);
+    $("wlName").value = n; $("wlTickers").value = w[n].join(", "); $("wlCount").textContent = `${w[n].length} tickers`; this.list();
+  },
+  save() {
+    const name = $("wlName").value.trim(); if (!name) return toast("Give the watchlist a name", false);
+    const w = this.all(); if (this.cur && this.cur !== name) delete w[this.cur];
+    w[name] = parseTickers($("wlTickers").value); this.cur = name; this.put(w); this.select(name);
+    $("wlStatus").textContent = `Saved ${w[name].length} tickers`;
+  },
+  addPrompt(tickers) {
+    const w = this.all();
+    modal("Add to a watchlist", `<p>${tickers.length} ticker${tickers.length > 1 ? "s" : ""}: <span class="muted">${esc(tickers.slice(0, 30).join(", "))}${tickers.length > 30 ? "..." : ""}</span></p>
+      <label class="f">Existing watchlist<select id="apSel"><option value="">-- new watchlist --</option>${Object.keys(w).sort().map(n => `<option>${esc(n)}</option>`).join("")}</select></label>
+      <label class="f" style="margin-top:8px">or a new name<input id="apNew" type="text" placeholder="e.g. Breakouts Dec"></label>
+      <div style="margin-top:12px"><button id="apGo">Add</button></div>`);
+    $("apGo").onclick = () => {
+      const n = $("apSel").value || $("apNew").value.trim(); if (!n) return toast("Pick or name a watchlist", false);
+      const all = this.all(); all[n] = [...new Set([...(all[n] || []), ...tickers])]; this.put(all); $("modal").close();
+      toast(`${n} now has ${all[n].length} tickers`); if (this.ready) this.select(n);
+    };
+  },
+  async importAlpaca() {
+    try {
+      const lists = (await api("/api/alpaca_watchlists")).watchlists;
+      if (!lists.length) return toast("No watchlists on your Alpaca account");
+      const w = this.all(); lists.forEach(l => w["Alpaca: " + l.name] = l.tickers); this.put(w); toast(`Imported ${lists.length} Alpaca watchlist(s)`);
+    } catch (e) { toast(e.message, false); }
+  },
+  async importTick() {
+    await refreshTickFiles();
+    if (!tickFiles.length) return toast("No tick_*.json files in the folder", false);
+    const w = this.all(); let n = 0;
+    for (const fn of tickFiles) { try { w[fn.replace(/^tick_/i, "").replace(/\.json$/i, "")] = (await api("/api/tickfile?name=" + encodeURIComponent(fn))).tickers; n++; } catch (e) {} }
+    this.put(w); toast(`Imported ${n} tick_ file(s)`);
+  },
+  async toFile() {
+    const name = $("wlName").value.trim(), t = parseTickers($("wlTickers").value); if (!name || !t.length) return toast("Name the list and add tickers first", false);
+    try { const r = await api("/api/save", {body: {name: "tick_" + name.replace(/[^\w\-. ]+/g, "_"), rows: t}}); toast(`Saved ${r.saved}`); refreshTickFiles(); }
+    catch (e) { toast(e.message, false); }
+  },
+  async quotes(t) {
+    try { const rows = await runJob("ma", {symbols: t}, {status: $("wlStatus")}); this.table.setRows(rows.map(maFlatten)); } catch (e) {}
+  },
+};
+TAB_HOOKS.watch = () => Watch.init();
+
+// =====================================================================
+//  JSON VIEWER (layout saved per file name)
+// =====================================================================
+const Viewer = {
+  data: null, name: "",
+  init() {
+    this.table = new DataTable("jvTable", {key: "viewer", empty: "Open a JSON file to view it as a table.", fileBase: () => this.name.replace(/\.json$/i, "") || "data"});
+    $("jvPick").onclick = () => $("jvFileIn").click();
+    $("jvFileIn").onchange = e => { this.openFile(e.target.files[0]); e.target.value = ""; };
+    $("jvFolder").onchange = () => this.openFolder($("jvFolder").value);
+    $("jvFolder").onfocus = () => this.listFolder();
+    $("jvSection").onchange = () => this.showSection($("jvSection").value);
+    const tab = $("tab-viewer");
+    tab.addEventListener("dragover", e => e.preventDefault());
+    tab.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files[0]) this.openFile(e.dataTransfer.files[0]); });
+    this.listFolder();
+  },
+  async listFolder() {
+    try {
+      const files = (await api("/api/files")).files, cur = $("jvFolder").value;
+      $("jvFolder").innerHTML = `<option value="">choose...</option>` + files.map(x => `<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("");
+      $("jvFolder").value = cur;
+    } catch (e) {}
+  },
+  async openFile(fl) {
+    if (!fl) return;
+    if (!/\.json$/i.test(fl.name)) return toast(`${fl.name} isn't a .json file`, false);
+    try { this.load(decodeBuffer(await fl.arrayBuffer()), fl.name, fl.size); } catch (e) { toast(`Could not read ${fl.name}: ${e.message}`, false); }
+  },
+  async openFolder(n) {
+    if (!n) return;
+    try { const r = await fetch("/api/file?name=" + encodeURIComponent(n)); const buf = await r.arrayBuffer(); this.load(decodeBuffer(buf), n, buf.byteLength); }
+    catch (e) { toast(`Could not open ${n}: ${e.message}`, false); }
+  },
+  load(text, name, size) {
+    let data;
+    try { data = JSON.parse(text); } catch (e) { $("jvInfo").className = "status error"; $("jvInfo").textContent = `${name} is not valid JSON: ${e.message}`; return; }
+    this.data = data; this.name = name; this.size = size;
+    const sections = [];
+    if (Array.isArray(data)) sections.push(["(whole file)", data]);
+    else if (data && typeof data === "object") {
+      for (const [k, v] of Object.entries(data)) if (Array.isArray(v) && v.length && typeof v[0] === "object") sections.push([k, v]);
+      const vals = Object.values(data);
+      if (vals.length && vals.every(v => v && typeof v === "object" && !Array.isArray(v))) sections.unshift(["(one row per key)", Object.entries(data).map(([k, v]) => Object.assign({key: k}, v))]);
+      sections.push(["(fields and values)", Object.entries(data).map(([k, v]) => ({field: k, value: v}))]);
+    } else sections.push(["(value)", [{value: data}]]);
+    this.sections = sections;
+    $("jvSectionWrap").hidden = sections.length < 2;
+    $("jvSection").innerHTML = sections.map(([k, v]) => `<option value="${esc(k)}">${esc(k)} (${Array.isArray(v) ? v.length : 0} rows)</option>`).join("");
+    this.showSection(sections[0][0]);
+  },
+  showSection(k) {
+    const sec = this.sections.find(s => s[0] === k); if (!sec) return;
+    let rows = sec[1];
+    if (rows.length && typeof rows[0] !== "object") rows = rows.map(v => ({value: v}));
+    const key = "file:" + this.name + (this.sections.length > 1 ? "#" + k : "");
+    const saved = !!store.get("dt:" + key);
+    this.table.setRows(rows, {key, columns: []});
+    $("jvInfo").className = "status";
+    $("jvInfo").textContent = `${this.name} · ${(this.size / 1024).toFixed(1)} KB · ${rows.length.toLocaleString()} rows · ${this.table.cols.length} columns` + (saved ? " · using your saved layout for this file" : " · original layout (changes are saved for this file only)");
+  },
+};
+TAB_HOOKS.viewer = () => Viewer.init();
+
+// =====================================================================
+//  HELP TEXT
+// =====================================================================
+Object.assign(HELP, {
+  account: {title: "Account tab", html: `<p>A read-only view of your Alpaca <b>paper</b> account. Nothing here can buy or sell.</p><dl>
+    <dt>Portfolio value</dt><dd>Cash plus the current value of everything you own.</dd>
+    <dt>Today</dt><dd>Change in portfolio value since yesterday's close.</dd>
+    <dt>Buying power</dt><dd>How much you could buy right now, including margin (borrowed money). The paper account uses ${"2x"} margin by default.</dd>
+    <dt>Open P/L</dt><dd>Unrealized profit or loss on positions you still hold.</dd>
+    <dt>Positions table</dt><dd>Each stock you own: average cost, current price, profit/loss in $ and %, today's move, and its share of your portfolio. Green rows are in profit, red rows at a loss.</dd>
+    <dt>Open / closed orders</dt><dd>Orders waiting to fill, and the most recent filled or cancelled ones.</dd>
+    <dt>Pattern day trader</dt><dd>Accounts under $25,000 are limited to 3 day trades (buy and sell the same day) in 5 trading days.</dd>
+    <dt>Equity over time</dt><dd>Your account value each day for the chosen period; the dashed line is the starting value.</dd></dl>`},
+  breakout: {title: "Breakout Scanner tab", html: `<p>Finds stocks that are <b>about to break out</b> (early warning: tight price range near the top, signs of buying, beating the market) or that <b>just broke out</b> (closed above resistance on heavy volume).</p><dl>
+    <dt>Run a scan</dt><dd>Set the price range and filters, then Run. Leave Tickers empty to scan the whole market (5-15 min) or enter a list to scan just those. Your settings are remembered.</dd>
+    <dt>Scan results</dt><dd>Open any saved bo_ scan. "Field help" explains every column. Gold &#9733; = recent insider buying.</dd>
+    <dt>Performance</dt><dd>Compares each pick's price on the scan date with its price now. Green = up. "vs SPY" shows whether it beat the market over the same days. The breakdown shows which signals worked.</dd>
+    <dt>History</dt><dd>Checks every saved scan at fixed points (1, 5, 10, 20 trading days) so you can see which kinds of picks keep beating SPY over many scans.</dd>
+    <dt>Setup signals</dt><dd><b>Pocket pivot</b>: an up day on more volume than any down day in the prior 10 days (funds buying). <b>Stacked averages</b>: price above the 10 &gt; 21 &gt; 50 &gt; 200-day averages, all rising. <b>VCP</b>: pullbacks in the base getting shallower (e.g. 21% → 11% → 6%). <b>ADR %</b>: how much the stock typically moves in a day. Each of the first three adds 5 points to the score; the Advanced settings can require them.</dd>
+    <dt>Win rate</dt><dd>Share of picks that went up.</dd><dt>Avg vs SPY</dt><dd>Average extra return over the S&amp;P 500 fund. Positive = the scanner is adding value.</dd></dl>`},
+  insider: {title: "Insider Trades tab", html: `<p>Company insiders (executives, directors, big owners) must report trades to the SEC within 2 business days on Form 4. Buys with their own money are often seen as a vote of confidence; sales happen for many reasons.</p><dl>
+    <dt>All insider activity</dt><dd>Every Form 4 in the last N days (save your preferred N with "Save as default"). The first run downloads thousands of filings; later runs reuse the local cache.</dd>
+    <dt>My tickers</dt><dd>Only the companies you list, from each company's own filings, so long periods are quick.</dd>
+    <dt>Open a saved file</dt><dd>Re-open results saved earlier ("Save to folder") or made by insider_scan.py.</dd>
+    <dt>Every trade</dt><dd>One row per transaction. Green = buy, red = sell.</dd>
+    <dt>By company</dt><dd>Totals per stock: how many different insiders bought and sold, dollars bought and sold, and the net.</dd>
+    <dt>Cluster buys</dt><dd>Stocks where 2 or more different insiders bought. Several insiders buying at once is one of the stronger insider signals.</dd>
+    <dt>By insider</dt><dd>Totals per person.</dd>
+    <dt>10b5-1 plan</dt><dd>A trade scheduled in advance; it says less about the insider's current view.</dd>
+    <dt>Filters</dt><dd>Buys, sells, officers &amp; directors, CEO/CFO only, 10% owners, no planned trades, common stock only (no options), $1M+. Filters combine.</dd>
+    <dt>Trade types</dt><dd>P = open-market buy, S = sale. "Everything" adds grants (A), option exercises (M), tax withholding (F), gifts (G) and more.</dd></dl>`},
+  check: {title: "Stock Check tab", html: `<dl><dt>Moving averages</dt><dd>Is each stock above its 50-day and 200-day average price (a common sign of an uptrend), how far, which way the averages are heading, and the last golden cross (50 crossing above 200) or death cross. Green rows are above both averages, red rows below both.</dd>
+    <dt>RSI</dt><dd>Relative Strength Index, 0-100: above 70 = overbought (may be stretched), below 30 = oversold (may be due a bounce). Works for crypto too (BTC/USD).</dd>
+    <dt>Fill from</dt><dd>Load tickers from a watchlist or a tick_*.json file.</dd></dl>`},
+  lookup: {title: "Ticker Lookup tab", html: `<p>Everything about one stock on one screen.</p><dl>
+    <dt>Averages</dt><dd>20, 50 and 200-day average prices; green when the price is above them.</dd><dt>RSI</dt><dd>Over 70 overbought, under 30 oversold.</dd>
+    <dt>Daily move (ATR)</dt><dd>How much the stock typically moves in a day, as % of its price. Useful for setting stops.</dd>
+    <dt>Avg $ volume</dt><dd>Dollars traded per day. Low numbers mean wider spreads and harder exits.</dd>
+    <dt>52-week range</dt><dd>Where today's price sits between the year's low and high.</dd>
+    <dt>Slider</dt><dd>"Show slider" adds a blue vertical line that runs down through the price chart and the RSI chart, so you can line the two up exactly. Drag it left or right (it snaps to each bar). The blue tag shows that bar's date and time, price, how far that is from the current price, and the RSI value, with dots marking the price and RSI at that spot. Click it, then use the arrow keys to move one bar at a time (hold Shift for 10 bars), Home / End to jump to the first / last bar, or double-click it to jump to the latest bar. Your on/off choice is remembered.</dd>
+    <dt>Show results</dt><dd>Tests the arrows as buy and sell signals. It pretends to buy at each green arrow and sell at the next red arrow (at the closing price of those bars), and lists every trade with dates, prices, how long it was held and the gain or loss. If the last arrow is green, that trade is still open and is valued at the latest price. The summary shows the total, win rate, best and worst trades, and how it compares with simply buying at the start of the chart and holding. You can change the dollars per trade and choose to reinvest. It only appears while the arrows are on, and it tests the arrows you see: the same range and trend-line pair.</dd>
+    <dt>Hide / show buttons</dt><dd>Three separate switches: "Hide trend lines" removes the moving-average lines (and the purple VWAP line on 1D / 5D), "Hide arrows" removes the green/red crossover arrows, and "Hide RSI" removes the RSI chart. Any mix works: for example arrows on with the lines hidden shows just the signals. Click again to bring each back; your choices are remembered.</dd>
+    <dt>Price lines</dt><dd>"Show line 1" and "Show line 2" each add a thin horizontal line (red and green) you can use to mark a high and a low. With both on, the area between them is lightly shaded, the upper line shows how many % it is above the lower line (e.g. 100 → 110 = +10.00%), and the note says whether the price is between, above or below them. Grab the blue price tag on the right (or the line itself) and drag it up or down: orange dots mark every spot where the stock's price touched that level, and the note under the chart says how far it is from today's price. Handy for spotting support and resistance. Double-click a line to reset it (line 1 to the latest price, line 2 to about 5% below).</dd>
+    <dt>RSI panel</dt><dd>Under the price chart: the Relative Strength Index (0-100) for the same dates. Above 70 (red zone) = overbought, below 30 (green zone) = oversold, around 50 = neutral. The period box sets how many bars it uses (default 14: days on 3M and longer, 5-, 15- or 30-minute bars on 1D / 5D / 2W / 1M).</dd>
+    <dt>Cross arrows</dt><dd>Tick "Cross arrows" to mark where the faster trend line crosses the slower one: a green arrow pointing up where it crosses above (bullish, like a golden cross), a red arrow pointing down where it crosses below (bearish). Pick which two lines to compare, or "two fastest lines". Works on every range.</dd>
+    <dt>1D / 5D / 2W / 1M</dt><dd>Intraday charts in 5-minute (1D), 15-minute (5D) or 30-minute (2W, 1M) bars with VWAP (purple). The trend lines there count bars, so "50" means the last 50 bars.</dd>
+    <dt>Chart</dt><dd>Daily closes (dark line), volume (grey bars) and up to three trend lines you choose. For each line pick SMA (simple average: every day counts the same) or EMA (exponential: recent days count more, so it turns sooner), and the number of trading days. Leave a box empty to hide that line. Your choices are remembered; Reset goes back to 50 and 200-day SMAs. Popular choices: 20 (short-term), 50 (medium), 200 (long-term trend); 9 and 21 EMA for swing trading.</dd>
+    <dt>Breakout scans</dt><dd>Every saved scan this stock appeared in and how it has moved since.</dd>
+    <dt>Insider trades</dt><dd>Form 4 buys and sells for this company.</dd></dl>`},
+  ipo: {title: "IPOs tab", html: `<dl><dt>Coming up</dt><dd>Companies expected to start trading in the next N days, with the price range, shares offered and dollars raised. Dates often slip.</dd>
+    <dt>Recently listed</dt><dd>IPOs from the last N days: offer price, first-day jump, and the move since.</dd><dt>Lockup ends</dt><dd>About 180 days after listing, insiders may sell; prices often weaken around then.</dd>
+    <dt>On Alpaca</dt><dd>Whether Alpaca lists the symbol yet.</dd><dt>Size note</dt><dd>Small deals tend to be very volatile.</dd></dl>`},
+  watch: {title: "Watchlists tab", html: `<p>Named ticker lists saved in this browser. Use them anywhere a "Fill from" box appears, or send a list straight to another tab.</p><dl>
+    <dt>Import from Alpaca</dt><dd>Copies the watchlists on your Alpaca account.</dd><dt>Import tick_ files</dt><dd>Turns each tick_*.json in the folder into a watchlist.</dd>
+    <dt>Save as tick_ file</dt><dd>Writes the list to the folder as tick_NAME.json so the command-line tools can use it.</dd>
+    <dt>Quick quotes</dt><dd>Price, trend and 52-week numbers for every ticker in the list.</dd></dl>`},
+  viewer: {title: "JSON Viewer tab", html: `<p>Open any JSON file as a table: from your computer (button or drag and drop) or from the alpaca folder.</p><dl>
+    <dt>Sections</dt><dd>If the file holds several lists (like overview.json), pick which one to show.</dd>
+    <dt>Saved per file</dt><dd>Column order, hidden columns, sort and filters are remembered for each file name separately. A file you haven't changed opens in its original layout. Columns → Reset layout forgets your changes for that file.</dd>
+    <dt>Nested data</dt><dd>Lists and objects inside a cell are shown as text; double-click the row to see them in full.</dd></dl>`},
+});
+
+// =====================================================================
+//  start
+// =====================================================================
+fillSources(); refreshTickFiles(); refreshStatus(); setInterval(refreshStatus, 60000);
+showTab((location.hash || "").slice(1) || store.get("tab", "account"));
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+</script>
+</body>
+</html>

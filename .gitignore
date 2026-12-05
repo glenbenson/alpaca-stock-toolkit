@@ -1,0 +1,22 @@
+# Secrets - never commit
+Flow Notes.md
+.env
+*.env
+*secret*
+*keys*.txt
+
+# Python
+__pycache__/
+*.pyc
+
+# Caches and backups
+.insider_cache/
+backup/
+
+# Generated scan data (made by the scripts)
+breakouts/
+insiders/
+news/
+options/
+*.json
+scan_today.js

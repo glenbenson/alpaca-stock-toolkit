@@ -1,0 +1,28 @@
+I built ma_check.py and saved it in your alpaca folder. It checks each ticker against its 50-day and 200-day moving averages.
+
+powershell
+python ma_check.py NVDA AAPL MSFT                 # print to screen
+python ma_check.py NVDA AAPL MSFT -o ma_today     # save to ma_today.json
+python ma_check.py --file watchlist.txt           # tickers from a file, one per line
+python ma_check.py NVDA AAPL MSFT --only-above    # only stocks above BOTH averages
+
+Fields returned for each stock:
+
+Field	Meaning
+above_50, above_200, above_both	True or false for each test
+price, price_time	Latest trade price and its timestamp
+sma50, sma200	The 50-day and 200-day averages
+pct_vs_sma50, pct_vs_sma200	How far the price is above (+) or below (−) each average
+sma50_vs_sma200_pct	How far the 50-day sits above or below the 200-day
+sma50_trend, sma200_trend	Whether each average is rising or falling, compared with 10 trading days ago
+days_above_sma50, days_above_sma200	How many trading days in a row it has closed above each average
+last_cross	The most recent golden cross (50-day moved above the 200-day, often read as bullish) or death cross (50-day moved below), with its date
+high_52w, low_52w, pct_from_52w_high, pct_from_52w_low	The 52-week range and where today's price sits in it
+volume_last_day, avg_volume_50d, volume_vs_avg_pct	Whether the latest day's volume was unusually high or low
+summary	A plain-English reading, such as "Above the 200-day but below the 50-day (pullback within a longer uptrend)"
+
+What I tested: I ran it here on made-up price histories for an uptrend, a downtrend, a sharp pullback and a bounce, and it classified each correctly. It also caught a golden cross, flagged a stock with too little history, and returned "no data" for a fake ticker. My connection can't reach Alpaca, so I haven't run it against real data. Your first run will be the first real test.
+
+How the numbers are worked out: the averages use split-adjusted daily closes from the full market. The current price is the latest real-time trade, which on a weekend like today is Friday's last trade.
+
+It pairs well with your volatility screener. Run volatility_screen.py -o volatile50, put those tickers in a text file, then run ma_check.py --file on it with --only-above to keep the volatile stocks that are also in uptrends. I can make it read the screener's JSON output directly so you can skip the text file step.

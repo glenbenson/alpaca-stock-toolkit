@@ -1,0 +1,9 @@
+
+
+Remote notes.txt
+
+http://192.168.1.201:8770 (main app)
+http://192.168.1.201:8770/options
+http://192.168.1.201:8770/news
+
+net use Z: \\192.168.1.145\C /user:192.168.1.145\glenard *

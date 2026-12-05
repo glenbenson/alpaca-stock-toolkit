@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buy Signal Indicators</title>
+<style>
+  :root { --ink:#1b2430; --muted:#5b6675; --line:#dde3ea; --bg:#f3f6fa; --head:#1f3a5f; --accent:#2e6db4; --good:#137a3d; --bad:#b42318; --met:#e6f5ea; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font:14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--head); color:#fff; padding:12px 22px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:19px; font-weight:650; }
+  header p { margin:0; color:#c9d6e6; font-size:12.5px; flex:1; min-width:260px; }
+  main { padding:14px 22px 30px; display:flex; flex-direction:column; gap:12px; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  button { font:inherit; font-weight:600; padding:6px 13px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button.danger { background:#fff; color:var(--bad); border-color:#e3a39c; }
+  button.small { padding:3px 9px; font-size:12.5px; }
+  button.icon { background:transparent; border:none; color:#9aa7b8; padding:2px 6px; font-size:16px; }
+  button.icon:hover { color:var(--bad); }
+  input[type=text], input[type=search], input[type=number], select { font:inherit; padding:5px 8px; border:1px solid #c5ceda; border-radius:6px; background:#fff; }
+  .score { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .bar { width:280px; height:14px; background:#e9edf2; border-radius:7px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#e3a39c,#f2c94c 45%,#5cb87a); transition:width .2s; }
+  .big { font-size:22px; font-weight:750; font-variant-numeric:tabular-nums; }
+  .verdict { font-weight:700; padding:2px 10px; border-radius:12px; font-size:13px; }
+  .v-strong { background:#d8f3e0; color:#0e5a2c; } .v-mixed { background:#fff3cd; color:#7a5a00; } .v-weak { background:#fde2e0; color:#8b1a10; }
+  .muted { color:var(--muted); } .note { font-size:12px; color:var(--muted); }
+  .wrap { overflow:auto; border:1px solid var(--line); border-radius:8px; background:#fff; max-height:calc(100vh - 290px); min-height:240px; }
+  table { border-collapse:separate; border-spacing:0; width:100%; min-width:1100px; }
+  th, td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  thead th { position:sticky; top:0; background:#eef2f7; font-size:12px; color:#34445a; cursor:pointer; user-select:none; white-space:nowrap; z-index:1; }
+  thead th:hover { background:#e1e8f1; }
+  thead th.drag-over { box-shadow:inset 3px 0 0 var(--accent); }
+  th .arrow { color:#9aa7b8; margin-left:4px; font-size:10px; } th.sorted .arrow { color:var(--accent); }
+  tbody tr:hover td { background:#f7f9fc; }
+  tbody tr.met td { background:var(--met); }
+  td[contenteditable] { outline:none; min-width:80px; white-space:pre-wrap; word-break:break-word; }
+  td[contenteditable]:focus { box-shadow:inset 0 0 0 2px var(--accent); background:#fff !important; }
+  td[contenteditable]:empty::before { content:attr(data-ph); color:#aab4c2; }
+  td.c-indicator { font-weight:700; min-width:170px; } td.c-desc, td.c-signal, td.c-check { min-width:220px; max-width:360px; }
+  td.c-notes { min-width:200px; background:#fffdf3; } td.c-num, td.c-met, td.c-del { text-align:center; white-space:nowrap; }
+  td.c-value input { width:62px; text-align:center; }
+  td.c-cat select { padding:3px 4px; }
+  .cat { font-size:12px; }
+  .menu { position:absolute; z-index:20; background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 28px rgba(0,0,0,.18); padding:8px; min-width:220px; }
+  .menu label { display:flex; gap:6px; align-items:center; padding:3px 4px; font-size:13px; cursor:pointer; border-radius:4px; } .menu label:hover { background:#f0f4f9; }
+  table.log { min-width:0; } table.log td, table.log th { padding:4px 8px; font-size:13px; } table.log thead th { position:static; cursor:default; }
+  #toast { position:fixed; right:18px; bottom:18px; padding:9px 14px; border-radius:7px; font-size:13px; color:#fff; background:#1f3a5f; box-shadow:0 6px 20px rgba(0,0,0,.25); display:none; z-index:99; }
+  details summary { cursor:pointer; font-weight:600; color:var(--head); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Buy Signal Indicators</h1>
+  <p>Ten common signs that a stock may be about to rise, weighted by how much they matter. Tick the ones a stock meets to get its buy score. Personal research only; not financial advice.</p>
+</header>
+<main>
+  <section class="panel">
+    <div class="score">
+      <label class="row" style="gap:6px"><b>Stock</b> <input id="ticker" type="text" placeholder="e.g. NVDA" style="width:110px;text-transform:uppercase"></label>
+      <div><div class="note">Buy score (value of ticked indicators ÷ total value)</div>
+        <div class="row" style="gap:10px"><span class="big" id="pct">0%</span><div class="bar"><i id="barFill"></i></div><span class="verdict" id="verdict"></span></div></div>
+      <div class="note" id="scoreDetail"></div>
+      <span style="flex:1"></span>
+      <button class="secondary small" id="logBtn" title="Save this stock's score to the log below">Save score to log</button>
+      <button class="secondary small" id="clearMet">Clear ticks</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="row" style="margin-bottom:8px">
+      <button id="addRow">+ Add row</button>
+      <input id="search" type="search" placeholder="Search..." style="width:200px">
+      <button class="secondary small" id="colBtn">Columns</button>
+      <button class="secondary small" id="expJson" title="Save the whole table to a file (backup or another computer)">Export JSON</button>
+      <button class="secondary small" id="impJson">Import JSON</button><input type="file" id="impFile" accept=".json" hidden>
+      <button class="secondary small" id="expCsv">Export CSV</button>
+      <span style="flex:1"></span>
+      <span class="note" id="saved"></span>
+      <button class="danger small" id="resetAll" title="Put back the original 10 indicators and layout">Reset to defaults</button>
+    </div>
+    <div class="wrap"><table id="grid"><thead></thead><tbody></tbody></table></div>
+    <p class="note">Click any text cell to edit it. Click a heading to sort (again to reverse, a third time for your own order); drag a heading to move the column. Everything saves automatically in this browser.</p>
+  </section>
+
+  <section class="panel">
+    <details id="logDetails"><summary>Score log (<span id="logCount">0</span>)</summary>
+      <div style="margin-top:8px"><table class="log" id="logTable"></table>
+      <div class="row" style="margin-top:8px"><button class="secondary small" id="logCsv">Export log CSV</button><button class="danger small" id="logClear">Clear log</button></div></div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <details><summary>How to use this</summary>
+      <ol class="note" style="font-size:13px">
+        <li>Type a ticker at the top, then tick <b>Met</b> for each indicator the stock currently shows. The buy score is the total value of ticked rows divided by the total value of all rows.</li>
+        <li><b>Value</b> (1–10) is how much weight the indicator gets. The defaults are a judgment based on common trend-following and growth-investing practice, not a proven formula; adjust them as you learn what works for you (the Breakout Scanner's Performance and History tabs help with that).</li>
+        <li>As a rough guide: 70%+ = most signals agree; 40–69% = mixed; under 40% = few signals.</li>
+        <li><b>Save score to log</b> records the ticker, date, score and which indicators were met, so you can compare later with how the stock actually did.</li>
+        <li>Export JSON to back up the table or move it to another computer; Import JSON to load it.</li>
+      </ol>
+    </details>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const KEY = "buyIndicators:v1";
+const CATS = ["Trend", "Market", "Strength", "Volume", "Pattern", "Fundamental", "Momentum", "Sentiment", "Other"];
+
+const DEFAULT_ROWS = [
+  {indicator: "Uptrend: price above rising 50 & 200-day averages", category: "Trend", value: 10,
+   signal: "Price > 50-day > 200-day, and both averages sloping up",
+   desc: "Stocks in a confirmed uptrend tend to keep going. Most big winners trade above both averages before and during their run.",
+   check: "Stock Hub → Stock Check (MA) or Ticker Lookup chart; TOS: add SMA 50/200 study"},
+  {indicator: "Healthy overall market", category: "Market", value: 9,
+   signal: "SPY (S&P 500) above its 50-day average and making higher highs",
+   desc: "About 3 out of 4 stocks follow the market's direction. Even great setups often fail in a falling market.",
+   check: "Ticker Lookup: SPY; breakout scan's market_ok field"},
+  {indicator: "Relative strength leader", category: "Strength", value: 9,
+   signal: "Beating SPY over 3–12 months; RS rank 80+; RS line at a new high",
+   desc: "Stocks already outperforming the market tend to keep outperforming (momentum effect).",
+   check: "Breakout scan: rs_rank, rs_line_new_high; TOS: compare to SPY"},
+  {indicator: "Breakout on heavy volume", category: "Volume", value: 8,
+   signal: "Closes above resistance/pivot on volume at least 1.5× its 50-day average",
+   desc: "Big volume on a breakout shows institutions (funds) are buying, which gives the move fuel.",
+   check: "Breakout Scanner → Breakouts list (rel_volume, grade)"},
+  {indicator: "Tight base near 52-week high", category: "Pattern", value: 8,
+   signal: "Within ~10% of its high after a quiet, narrowing price range (volume drying up)",
+   desc: "Sellers are exhausted and supply is low, so a small push can start a move. Fewer sellers overhead near highs.",
+   check: "Breakout Scanner → Early warning list (pct_to_pivot, tightening_score)"},
+  {indicator: "Strong earnings and sales growth", category: "Fundamental", value: 8,
+   signal: "EPS up 20%+ and revenue up 15%+ vs a year ago; beats estimates; estimates rising",
+   desc: "Growing profits are the main long-term driver of stock prices; upward revisions often lead to re-rating.",
+   check: "Finviz / Yahoo Finance (links in Ticker Lookup); TOS: Fundamentals"},
+  {indicator: "Accumulation (buying pressure)", category: "Volume", value: 7,
+   signal: "Up-day volume > down-day volume; OBV making new highs; Chaikin Money Flow > 0",
+   desc: "Shows big buyers steadily taking shares over weeks, often before price breaks out.",
+   check: "Breakout scan: accumulation_score, up_down_vol_ratio, cmf20, obv_new_high"},
+  {indicator: "Leading sector / industry", category: "Strength", value: 6,
+   signal: "Its sector ETF is above its 50-day average and outperforming SPY",
+   desc: "Roughly half of a stock's move comes from its group; leaders in leading groups do best.",
+   check: "Compare sector ETF (XLK, XLF, XLE, SMH...) to SPY in Ticker Lookup"},
+  {indicator: "Momentum: RSI 50–70 with MACD bullish", category: "Momentum", value: 6,
+   signal: "RSI(14) between 50 and 70 and rising; MACD line above signal line and above zero",
+   desc: "Confirms buyers are in control without the stock being stretched (RSI over 70 = overbought).",
+   check: "Stock Hub → Stock Check (RSI); TOS: RSI and MACD studies"},
+  {indicator: "Insider and institutional buying", category: "Sentiment", value: 6,
+   signal: "Open-market insider buys (best: 2+ insiders), and rising fund ownership",
+   desc: "Insiders know the business best; they buy with their own money for one reason. Funds buying adds demand.",
+   check: "Stock Hub → Insider Trades (Cluster buys); ★ in scan results"},
+];
+
+const COLS = [
+  {key: "num", label: "#", cls: "c-num", sort: "num", help: "Row number (your own order)"},
+  {key: "met", label: "Met", cls: "c-met", sort: "met", help: "Tick when the stock you're checking shows this signal"},
+  {key: "indicator", label: "Indicator", cls: "c-indicator", edit: true, ph: "Indicator name"},
+  {key: "category", label: "Category", cls: "c-cat", sort: "text"},
+  {key: "value", label: "Value (1-10)", cls: "c-value", sort: "num", help: "How much weight this indicator gets in the buy score"},
+  {key: "signal", label: "Bullish when...", cls: "c-signal", edit: true, ph: "What to look for"},
+  {key: "desc", label: "Brief description", cls: "c-desc", edit: true, ph: "Why it matters"},
+  {key: "check", label: "Where to check", cls: "c-check", edit: true, ph: "Tool / tab / study"},
+  {key: "notes", label: "My notes", cls: "c-notes", edit: true, ph: "Your notes..."},
+  {key: "updated", label: "Last edited", cls: "c-num", sort: "text"},
+  {key: "del", label: "", cls: "c-del", nosort: true},
+];
+
+let state = load();
+function blank() { return {id: Date.now() + Math.random(), indicator: "", category: "Other", value: 5, signal: "", desc: "", check: "", notes: "", met: false, updated: ""}; }
+function defaults() {
+  return {rows: DEFAULT_ROWS.map((r, i) => Object.assign(blank(), r, {id: i + 1, updated: ""})), order: COLS.map(c => c.key), hidden: [], sort: null, ticker: "", log: []};
+}
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.rows)) return Object.assign(defaults(), s); } catch (e) {}
+  return defaults();
+}
+let saveTimer;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); $("saved").textContent = "Saved " + new Date().toLocaleTimeString(); }
+    catch (e) { $("saved").textContent = "Could not save: " + e.message; }
+  }, 250);
+}
+function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 2400); }
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${p(d.getMonth() + 1)}-${p(d.getDate())}-${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+
+function cols() {
+  const byKey = Object.fromEntries(COLS.map(c => [c.key, c]));
+  const order = state.order.filter(k => byKey[k]).concat(COLS.map(c => c.key).filter(k => !state.order.includes(k)));
+  return order.map(k => byKey[k]).filter(c => !state.hidden.includes(c.key));
+}
+function sortedRows() {
+  const q = $("search").value.trim().toLowerCase();
+  let rows = state.rows.map((r, i) => Object.assign({_i: i}, r));
+  if (q) rows = rows.filter(r => ["indicator", "category", "signal", "desc", "check", "notes"].some(k => String(r[k] || "").toLowerCase().includes(q)));
+  const s = state.sort;
+  if (s) {
+    const c = COLS.find(x => x.key === s.key);
+    rows.sort((a, b) => {
+      let x, y;
+      if (s.key === "num") { x = a._i; y = b._i; }
+      else if (c && (c.sort === "num")) { x = +a[s.key] || 0; y = +b[s.key] || 0; }
+      else if (s.key === "met") { x = a.met ? 1 : 0; y = b.met ? 1 : 0; }
+      else { x = String(a[s.key] || "").toLowerCase(); y = String(b[s.key] || "").toLowerCase(); }
+      return (x < y ? -1 : x > y ? 1 : 0) * s.dir;
+    });
+  }
+  return rows;
+}
+
+function render() {
+  const cs = cols(), thead = $("grid").querySelector("thead");
+  thead.innerHTML = "<tr>" + cs.map(c => {
+    const on = state.sort && state.sort.key === c.key;
+    return `<th draggable="true" data-key="${c.key}" class="${on ? "sorted" : ""}" title="${esc(c.help || (c.nosort ? "" : "Click to sort, drag to move"))}">${esc(c.label)}${c.nosort ? "" : `<span class="arrow">${on ? (state.sort.dir > 0 ? "&#9650;" : "&#9660;") : "&#8693;"}</span>`}</th>`;
+  }).join("") + "</tr>";
+  const rows = sortedRows();
+  $("grid").querySelector("tbody").innerHTML = rows.map(r => `<tr data-i="${r._i}" class="${r.met ? "met" : ""}">` + cs.map(c => cell(r, c)).join("") + "</tr>").join("")
+    || `<tr><td colspan="${cs.length}" class="muted" style="text-align:center;padding:24px">No rows${$("search").value ? " match" : ""}.</td></tr>`;
+  $("ticker").value = state.ticker || "";
+  score(); renderLog();
+}
+function cell(r, c) {
+  switch (c.key) {
+    case "num": return `<td class="c-num muted">${r._i + 1}</td>`;
+    case "met": return `<td class="c-met"><input type="checkbox" data-f="met" ${r.met ? "checked" : ""} title="Stock meets this"></td>`;
+    case "value": return `<td class="c-value"><input type="number" min="0" max="10" step="1" data-f="value" value="${esc(r.value)}"></td>`;
+    case "category": return `<td class="c-cat"><select data-f="category" class="cat">${CATS.concat(CATS.includes(r.category) ? [] : [r.category]).map(x => `<option ${x === r.category ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></td>`;
+    case "updated": return `<td class="c-num note">${esc(r.updated || "")}</td>`;
+    case "del": return `<td class="c-del"><button class="icon" data-act="del" title="Delete this row">&#10005;</button></td>`;
+    default: return `<td class="${c.cls}" contenteditable="plaintext-only" spellcheck="true" data-f="${c.key}" data-ph="${esc(c.ph || "")}">${esc(r[c.key] || "")}</td>`;
+  }
+}
+function score() {
+  const total = state.rows.reduce((s, r) => s + (+r.value || 0), 0), got = state.rows.reduce((s, r) => s + (r.met ? +r.value || 0 : 0), 0);
+  const pct = total ? Math.round(got / total * 100) : 0, met = state.rows.filter(r => r.met).length;
+  $("pct").textContent = pct + "%"; $("barFill").style.width = pct + "%";
+  const v = $("verdict");
+  if (!met) { v.textContent = ""; v.className = "verdict"; }
+  else if (pct >= 70) { v.textContent = "Most signals agree"; v.className = "verdict v-strong"; }
+  else if (pct >= 40) { v.textContent = "Mixed"; v.className = "verdict v-mixed"; }
+  else { v.textContent = "Few signals"; v.className = "verdict v-weak"; }
+  $("scoreDetail").textContent = `${met} of ${state.rows.length} met · ${got} of ${total} points`;
+  return {pct, got, total, met};
+}
+
+// ---------- editing ----------
+const tbody = $("grid").querySelector("tbody");
+function rowOf(el) { const tr = el.closest("tr[data-i]"); return tr ? state.rows[+tr.dataset.i] : null; }
+tbody.addEventListener("input", e => {
+  const f = e.target.dataset.f, r = rowOf(e.target); if (!f || !r || f === "met" || f === "category") return;
+  if (e.target.isContentEditable) r[f] = e.target.innerText.replace(/\n$/, "");
+  else if (f === "value") { let n = parseFloat(e.target.value); r.value = isNaN(n) ? 0 : Math.max(0, Math.min(10, n)); score(); }
+  r.updated = stamp(); save();
+});
+tbody.addEventListener("change", e => {
+  const f = e.target.dataset.f, r = rowOf(e.target); if (!f || !r) return;
+  if (f === "met") { r.met = e.target.checked; e.target.closest("tr").classList.toggle("met", r.met); score(); save(); return; }
+  if (f === "category") r.category = e.target.value;
+  if (f === "value") e.target.value = r.value;
+  r.updated = stamp(); save();
+  if (state.sort && state.sort.key === f) render();
+});
+tbody.addEventListener("focusout", e => { if (e.target.isContentEditable && state.sort && state.sort.key === e.target.dataset.f) render(); });
+tbody.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && e.target.isContentEditable) { e.preventDefault(); e.target.blur(); } });
+tbody.addEventListener("click", e => {
+  if (e.target.dataset.act !== "del") return;
+  const r = rowOf(e.target); if (!r) return;
+  if ((r.indicator || r.notes) && !confirm(`Delete "${r.indicator || "this row"}"?`)) return;
+  state.rows.splice(state.rows.indexOf(r), 1); save(); render();
+});
+$("addRow").onclick = () => {
+  const r = blank(); r.updated = stamp(); state.rows.push(r); state.sort = null; $("search").value = ""; save(); render();
+  const tr = tbody.querySelector(`tr[data-i="${state.rows.length - 1}"]`);
+  if (tr) { tr.scrollIntoView({block: "nearest"}); const c = tr.querySelector('[data-f="indicator"]'); if (c) c.focus(); }
+};
+$("search").oninput = render;
+$("ticker").oninput = () => { state.ticker = $("ticker").value.toUpperCase(); save(); };
+$("clearMet").onclick = () => { state.rows.forEach(r => r.met = false); save(); render(); };
+
+// ---------- sorting and column dragging ----------
+const thead = $("grid").querySelector("thead");
+let dragKey = null;
+thead.addEventListener("click", e => {
+  const th = e.target.closest("th[data-key]"); if (!th || dragKey) return;
+  const k = th.dataset.key, c = COLS.find(x => x.key === k); if (c.nosort) return;
+  const s = state.sort;
+  if (!s || s.key !== k) state.sort = {key: k, dir: c.sort === "num" && k !== "num" || k === "met" ? -1 : 1};
+  else if (s.dir === (c.sort === "num" && k !== "num" || k === "met" ? -1 : 1)) s.dir = -s.dir;
+  else state.sort = null;                      // third click: back to your own order
+  save(); render();
+});
+thead.addEventListener("dragstart", e => { const th = e.target.closest("th[data-key]"); if (!th) return; dragKey = th.dataset.key; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragKey); });
+thead.addEventListener("dragover", e => { const th = e.target.closest("th[data-key]"); if (!th || !dragKey) return; e.preventDefault(); thead.querySelectorAll(".drag-over").forEach(x => x.classList.remove("drag-over")); th.classList.add("drag-over"); });
+thead.addEventListener("drop", e => {
+  e.preventDefault(); const th = e.target.closest("th[data-key]"), from = dragKey;
+  setTimeout(() => dragKey = null, 0);
+  if (!th || !from || th.dataset.key === from) return render();
+  const order = cols().map(c => c.key).concat(state.hidden);
+  order.splice(order.indexOf(from), 1); order.splice(order.indexOf(th.dataset.key), 0, from);
+  state.order = order; save(); render();
+});
+thead.addEventListener("dragend", () => { setTimeout(() => dragKey = null, 0); thead.querySelectorAll(".drag-over").forEach(x => x.classList.remove("drag-over")); });
+
+// ---------- column chooser ----------
+$("colBtn").onclick = e => {
+  closeMenu();
+  const m = document.createElement("div"); m.className = "menu"; m.id = "menu";
+  m.innerHTML = `<div class="note" style="margin-bottom:4px">Show or hide columns</div>` + COLS.filter(c => c.label).map(c => `<label><input type="checkbox" data-k="${c.key}" ${state.hidden.includes(c.key) ? "" : "checked"}> ${esc(c.label)}</label>`).join("") +
+    `<div style="margin-top:6px"><button class="secondary small" id="colReset">Reset column order</button></div>`;
+  document.body.appendChild(m);
+  const r = e.target.getBoundingClientRect(); m.style.left = r.left + "px"; m.style.top = (r.bottom + window.scrollY + 4) + "px";
+  m.addEventListener("change", ev => { const k = ev.target.dataset.k; state.hidden = ev.target.checked ? state.hidden.filter(x => x !== k) : state.hidden.concat(k); save(); render(); });
+  $("colReset").onclick = () => { state.order = COLS.map(c => c.key); state.hidden = []; state.sort = null; save(); render(); closeMenu(); };
+};
+function closeMenu() { const m = $("menu"); if (m) m.remove(); }
+document.addEventListener("mousedown", e => { const m = $("menu"); if (m && !m.contains(e.target) && e.target !== $("colBtn")) closeMenu(); });
+
+// ---------- score log ----------
+$("logBtn").onclick = () => {
+  const t = (state.ticker || "").trim(); if (!t) { $("ticker").focus(); return toast("Type the stock's ticker first"); }
+  const s = score();
+  state.log.unshift({date: stamp(), ticker: t, score: s.pct, points: `${s.got}/${s.total}`, met: state.rows.filter(r => r.met).map(r => r.indicator).join("; ")});
+  save(); renderLog(); $("logDetails").open = true; toast(`Saved ${t}: ${s.pct}%`);
+};
+function renderLog() {
+  $("logCount").textContent = state.log.length;
+  $("logTable").innerHTML = "<thead><tr><th>Date</th><th>Ticker</th><th>Score</th><th>Points</th><th>Indicators met</th><th></th></tr></thead><tbody>" +
+    (state.log.map((l, i) => `<tr><td>${esc(l.date)}</td><td><b>${esc(l.ticker)}</b></td><td>${l.score}%</td><td>${esc(l.points)}</td><td class="note">${esc(l.met)}</td><td><button class="icon" data-log="${i}" title="Remove">&#10005;</button></td></tr>`).join("")
+     || `<tr><td colspan="6" class="muted">No scores saved yet.</td></tr>`) + "</tbody>";
+}
+$("logTable").addEventListener("click", e => { const i = e.target.dataset.log; if (i === undefined) return; state.log.splice(+i, 1); save(); renderLog(); });
+$("logClear").onclick = () => { if (state.log.length && confirm("Clear the whole score log?")) { state.log = []; save(); renderLog(); } };
+
+// ---------- import / export ----------
+function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+const csvCell = s => { s = String(s ?? ""); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+$("expJson").onclick = () => download("buy_indicators.json", JSON.stringify(state, null, 2), "application/json");
+$("expCsv").onclick = () => {
+  const cs = cols().filter(c => !["del"].includes(c.key));
+  const lines = [cs.map(c => csvCell(c.label)).join(","), ...sortedRows().map(r => cs.map(c => csvCell(c.key === "num" ? r._i + 1 : c.key === "met" ? (r.met ? "Yes" : "") : r[c.key])).join(","))];
+  download("buy_indicators.csv", lines.join("\r\n"), "text/csv");
+};
+$("logCsv").onclick = () => download("buy_score_log.csv", ["Date,Ticker,Score %,Points,Indicators met", ...state.log.map(l => [l.date, l.ticker, l.score, l.points, l.met].map(csvCell).join(","))].join("\r\n"), "text/csv");
+$("impJson").onclick = () => $("impFile").click();
+$("impFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const s = JSON.parse(await f.text());
+    if (!s || !Array.isArray(s.rows)) throw new Error("this isn't a file exported from this page");
+    if (!confirm(`Replace the current table with ${s.rows.length} rows from ${f.name}?`)) return;
+    state = Object.assign(defaults(), s); save(); render(); toast("Imported " + f.name);
+  } catch (err) { alert("Could not import: " + err.message); }
+};
+$("resetAll").onclick = () => {
+  if (!confirm("Put back the original 10 indicators and layout? Your edits, added rows and notes will be lost (the score log is kept). Export JSON first if you want a backup.")) return;
+  const log = state.log; state = defaults(); state.log = log; save(); render(); toast("Defaults restored");
+};
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>News Scanner</title>
+<style>
+  :root { --ink:#1b2430; --muted:#5b6675; --line:#dde3ea; --bg:#f3f6fa; --head:#1f3a5f; --accent:#2e6db4; --good:#137a3d; --bad:#b42318;
+          --bull:#e3f5e8; --bullH:#d2eedb; --neut:#fff8dc; --neutH:#fbefc2; --bear:#fde6e4; --bearH:#f9d5d2; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html, body { height:100%; }
+  body { margin:0; font:14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--ink); background:var(--bg); display:flex; flex-direction:column; }
+  header { background:var(--head); color:#fff; padding:10px 20px; display:flex; align-items:center; gap:16px; flex:none; }
+  header h1 { margin:0; font-size:19px; font-weight:650; }
+  header p { margin:0; color:#c9d6e6; font-size:12.5px; flex:1; }
+  header a { color:#c9d6e6; font-weight:600; font-size:13px; }
+  .hbtn { background:transparent; border:1px solid #6d86a8; color:#fff; padding:3px 10px; }
+  main { padding:12px 20px 20px; display:flex; flex-direction:column; gap:10px; flex:1; min-height:0; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 14px; flex:none; }
+  .panel.grow { flex:1; min-height:320px; display:flex; flex-direction:column; }
+  .panel h2 { margin:0; font-size:15px; color:var(--head); }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .row + .row { margin-top:8px; }
+  .cols2 { display:grid; grid-template-columns:1.4fr 1fr; gap:10px; }
+  @media (max-width:1000px) { .cols2 { grid-template-columns:1fr; } }
+  label.f { display:flex; flex-direction:column; gap:2px; font-size:12px; font-weight:600; color:var(--muted); }
+  label.c { font-size:13px; display:inline-flex; gap:5px; align-items:center; cursor:pointer; }
+  button { font:inherit; font-weight:600; padding:6px 13px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button.danger { background:#fff; color:var(--bad); border-color:#e3a39c; }
+  button.small { padding:3px 9px; font-size:12.5px; }
+  button:disabled { opacity:.5; cursor:default; }
+  input[type=text], input[type=number], input[type=search], select, textarea { font:inherit; padding:5px 8px; border:1px solid #c5ceda; border-radius:6px; background:#fff; color:var(--ink); }
+  input[type=number] { width:80px; }
+  textarea { width:100%; min-height:42px; resize:vertical; font-family:Consolas, monospace; font-size:13px; }
+  .status { font-size:13px; color:var(--muted); } .status.error { color:var(--bad); font-weight:600; }
+  .note { font-size:12px; color:var(--muted); }
+  .spinner { display:inline-block; width:12px; height:12px; border:2px solid #c5ceda; border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; vertical-align:-2px; margin-right:6px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .joblog { font-family:Consolas, monospace; font-size:12px; background:#0f1b2b; color:#cfe0f5; border-radius:6px; padding:6px 10px; max-height:110px; overflow:auto; white-space:pre-wrap; margin-top:8px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { border:1px solid #c5ceda; background:#fff; color:#34445a; border-radius:20px; padding:3px 11px; font-size:12.5px; font-weight:600; cursor:pointer; user-select:none; }
+  .chip.on { border-color:var(--accent); background:#e3eefb; color:var(--accent); }
+  .chip.bull.on { background:var(--bull); border-color:#5cb87a; color:#0e5a2c; } .chip.neut.on { background:var(--neut); border-color:#e0c049; color:#7a5a00; } .chip.bear.on { background:var(--bear); border-color:#e3a39c; color:#8b1a10; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:7px 10px; background:#fbfcfe; }
+  .card .k { font-size:11.5px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.02em; }
+  .card .v { font-size:18px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .card .s { font-size:11.5px; color:var(--muted); }
+  .pos { color:var(--good); } .neg { color:var(--bad); }
+
+  /* tables */
+  .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:6px; flex:none; }
+  .count { font-size:12.5px; color:var(--muted); flex:1; }
+  .wrap { overflow:auto; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .grow .wrap { flex:1; min-height:200px; }
+  table { border-collapse:separate; border-spacing:0; width:100%; }
+  th, td { padding:6px 9px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  thead th { position:sticky; top:0; background:#eef2f7; font-size:12px; color:#34445a; cursor:pointer; user-select:none; white-space:nowrap; z-index:2; }
+  thead th:hover { background:#e1e8f1; }
+  thead tr.filters th { top:29px; background:#f6f8fb; cursor:default; padding:3px 5px; }
+  thead tr.filters input { width:100%; min-width:50px; padding:2px 5px; font-size:12px; }
+  th.drag-over { box-shadow:inset 3px 0 0 var(--accent); }
+  th .arrow { color:#9aa7b8; margin-left:4px; font-size:10px; } th.sorted .arrow { color:var(--accent); }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  td.nw { white-space:nowrap; }
+  td.head { min-width:280px; max-width:460px; font-weight:600; }
+  td.head a { color:#16324f; } td.head a:hover { color:var(--accent); }
+  td.sum { min-width:260px; max-width:440px; color:#33404f; }
+  td.small { font-size:12.5px; color:var(--muted); max-width:240px; }
+  tr.bull td { background:var(--bull); } tr.neut td { background:var(--neut); } tr.bear td { background:var(--bear); }
+  tr.bull:hover td { background:var(--bullH); } tr.neut:hover td { background:var(--neutH); } tr.bear:hover td { background:var(--bearH); }
+  .score { display:inline-block; min-width:38px; text-align:center; font-weight:750; border-radius:12px; padding:1px 8px; }
+  .s-bull { background:#bfe8cb; color:#0e5a2c; } .s-neut { background:#f6e39a; color:#6b4f00; } .s-bear { background:#f6c1bc; color:#8b1a10; } .s-none { background:#e9edf2; color:#56606c; }
+  .tag { display:inline-block; background:#eef2f7; color:#34445a; border-radius:10px; padding:0 7px; font-size:11.5px; margin:1px 2px 1px 0; }
+  .sym { font-weight:750; cursor:pointer; } .sym:hover { color:var(--accent); text-decoration:underline; }
+  mark { background:#fff2a8; padding:0; }
+  .empty { padding:26px; text-align:center; color:var(--muted); }
+  .menu { position:absolute; z-index:50; background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 28px rgba(0,0,0,.18); padding:8px; min-width:220px; max-height:60vh; overflow:auto; }
+  .menu label { display:flex; gap:6px; align-items:center; padding:3px 4px; font-size:13px; cursor:pointer; border-radius:4px; } .menu label:hover { background:#f0f4f9; }
+  dialog { width:min(760px, 94vw); border:none; border-radius:10px; padding:0; box-shadow:0 12px 40px rgba(0,0,0,.3); }
+  dialog::backdrop { background:rgba(20,30,45,.45); }
+  .mhead { background:var(--head); color:#fff; padding:11px 18px; display:flex; justify-content:space-between; align-items:center; }
+  .mhead h3 { margin:0; font-size:16px; } .mhead button { background:transparent; border:1px solid #c9d6e6; color:#fff; padding:3px 10px; }
+  .mbody { padding:12px 20px 18px; max-height:75vh; overflow:auto; font-size:13.5px; }
+  .mbody dl { display:grid; grid-template-columns:150px 1fr; gap:5px 12px; margin:0; } .mbody dt { font-weight:700; } .mbody dd { margin:0; }
+  #toast { position:fixed; right:18px; bottom:18px; padding:9px 14px; border-radius:7px; font-size:13px; color:#fff; background:#1f3a5f; box-shadow:0 6px 20px rgba(0,0,0,.25); display:none; z-index:99; max-width:420px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>News Scanner</h1>
+  <p>Latest stories per ticker with a bullish / bearish score from 0 to 10. Green = bullish, yellow = neutral, red = bearish.</p>
+  <button class="small hbtn" id="helpBtn">? Help</button>
+  <a href="/" target="_blank">Stock Hub &#8599;</a>
+</header>
+<main>
+  <div class="cols2">
+    <section class="panel">
+      <div class="row"><h2>Run a new scan</h2><span class="status" id="runStatus"></span></div>
+      <div class="row">
+        <label class="f" style="flex:1">Tickers
+          <select id="src" style="margin-bottom:4px"></select>
+          <textarea id="syms" placeholder="NVDA, AAPL, TSLA"></textarea></label>
+      </div>
+      <div class="row">
+        <label class="f">Last N days<input id="days" type="number" value="3" min="0.5" step="1"></label>
+        <label class="f">Stories per ticker<input id="limit" type="number" value="10" min="1" max="100"></label>
+        <label class="c" title="Skip round-up stories where the ticker is one of many mentioned"><input type="checkbox" id="relevant"> Relevant stories only</label>
+        <label class="c" title="Claude writes the summaries and scores (needs ANTHROPIC_API_KEY on the PC running Stock Hub; small cost per run)"><input type="checkbox" id="ai"> Use Claude AI</label>
+        <button id="run">Scan news</button>
+        <button id="cancel" class="danger" hidden>Cancel</button>
+      </div>
+      <div id="log" class="joblog" hidden></div>
+    </section>
+    <section class="panel">
+      <div class="row"><h2>Open a saved scan</h2></div>
+      <div class="row">
+        <select id="files" style="flex:1;min-width:220px"></select>
+        <button id="open" class="secondary">Open</button>
+        <button id="refreshFiles" class="secondary small" title="Re-read the list of saved scans">&#8635;</button>
+      </div>
+      <div class="row"><span class="status" id="fileInfo">Scans are saved in the alpaca\news folder as news_YYYY-MM-DD_HH-mm_TICKERS.json, newest first.</span></div>
+      <div class="row"><label class="c"><input type="checkbox" id="autoOpen" checked> Open the newest scan when this page loads</label></div>
+    </section>
+  </div>
+
+  <section class="panel" id="sumPanel" hidden>
+    <div class="cards" id="cards"></div>
+    <div class="bar" style="margin-top:10px"><h2 style="margin-right:8px">By ticker</h2><span class="note">Click a ticker to show only its stories; click again to show all.</span></div>
+    <div class="wrap" style="max-height:220px"><table id="sumTable"></table></div>
+  </section>
+
+  <section class="panel grow">
+    <div class="bar">
+      <h2 style="margin-right:6px">Stories</h2>
+      <input type="search" id="q" placeholder="Search headlines, summaries..." style="width:230px">
+      <div class="chips" id="chips">
+        <span class="chip bull" data-f="bull">Bullish</span><span class="chip neut" data-f="neut">Neutral</span><span class="chip bear" data-f="bear">Bearish</span>
+        <span class="chip" data-f="rel" title="Hide round-ups where the ticker is one of many">Relevant only</span>
+      </div>
+      <select id="tickFilter" title="Show one ticker"><option value="">All tickers</option></select>
+      <button class="secondary small" id="colsBtn">Columns</button>
+      <button class="secondary small" id="filtBtn" title="Filter box under each column; number columns accept >5, <3">Filters</button>
+      <button class="secondary small" id="csvBtn">Export CSV</button>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="wrap"><table id="grid"><thead></thead><tbody><tr><td class="empty">Run a scan or open a saved one.</td></tr></tbody></table></div>
+    <div class="note" style="margin-top:6px">Click a headline to read the full story. Double-click a row for details. Drag column headings to move them; your layout is remembered. Automated scores are a rough guide, not advice.</div>
+  </section>
+</main>
+
+<dialog id="dlg"><div class="mhead"><h3 id="dTitle"></h3><button id="dClose">Close &#10005;</button></div><div class="mbody" id="dBody"></div></dialog>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const PREF = "news:";
+function toast(m, ok = true) { const t = $("toast"); t.textContent = m; t.style.background = ok ? "#1f3a5f" : "#b42318"; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", ok ? 2600 : 6000); }
+function modal(title, html) { $("dTitle").textContent = title; $("dBody").innerHTML = html; $("dlg").showModal(); }
+$("dClose").onclick = () => $("dlg").close();
+$("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
+const kind = s => s === null || s === undefined ? "none" : s > 5.5 ? "bull" : s < 4.5 ? "bear" : "neut";
+const kindName = {bull: "bullish", neut: "neutral", bear: "bearish", none: "no news"};
+const TICKER_RE = /^[A-Z][A-Z0-9.\-]{0,9}$/;
+const parseTickers = t => [...new Set(String(t || "").toUpperCase().split(/[\s,;"'\[\]]+/).filter(x => TICKER_RE.test(x)))];
+
+async function api(path, body) {
+  let res;
+  try { res = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}); }
+  catch (e) { throw new Error("Can't reach Stock Hub. Is stock_hub.py running?"); }
+  let d = {}; try { d = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error(d.error || "server error " + res.status);
+  return d;
+}
+
+// ---------------- data ----------------
+let rows = [], summary = [], fileName = "", tickPick = "";
+
+function setData(r, s, name) {
+  rows = (Array.isArray(r) ? r : []).filter(x => x && typeof x === "object");
+  summary = Array.isArray(s) && s.length ? s : buildSummary(rows);
+  fileName = name || "";
+  tickPick = "";
+  const ts = [...new Set(rows.map(x => x.ticker))].sort();
+  $("tickFilter").innerHTML = `<option value="">All tickers (${ts.length})</option>` + ts.map(t => `<option>${esc(t)}</option>`).join("");
+  $("fileInfo").className = "status";
+  $("fileInfo").textContent = name ? `Showing ${name} · ${rows.length} stories` : "";
+  renderSummary(); Table.render();
+}
+function buildSummary(rs) {            // for files saved without a _summary.json
+  const by = {};
+  rs.forEach(r => (by[r.ticker] = by[r.ticker] || []).push(r));
+  return Object.entries(by).map(([t, list]) => {
+    const avg = list.reduce((a, r) => a + (r.score ?? 5), 0) / list.length;
+    return {ticker: t, stories: list.length, news_score: Math.round(avg * 10) / 10, mood: kindName[kind(avg)],
+      bullish: list.filter(r => kind(r.score) === "bull").length, bearish: list.filter(r => kind(r.score) === "bear").length,
+      neutral: list.filter(r => kind(r.score) === "neut").length, latest: list[0].published, latest_headline: list[0].headline, latest_url: list[0].url};
+  });
+}
+
+// ---------------- summary ----------------
+function renderSummary() {
+  $("sumPanel").hidden = !rows.length && !summary.length;
+  const n = rows.length, bull = rows.filter(r => kind(r.score) === "bull").length, bear = rows.filter(r => kind(r.score) === "bear").length;
+  const avg = n ? rows.reduce((a, r) => a + (r.score ?? 5), 0) / n : null;
+  const scored = summary.filter(s => s.news_score !== null && s.news_score !== undefined);
+  const best = scored.reduce((a, s) => !a || s.news_score > a.news_score ? s : a, null), worst = scored.reduce((a, s) => !a || s.news_score < a.news_score ? s : a, null);
+  const card = (k, v, c, s) => `<div class="card"><div class="k">${k}</div><div class="v ${c || ""}">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
+  $("cards").innerHTML = [
+    card("Stories", n, "", `${summary.length} tickers`), card("Bullish", bull, "pos", n ? Math.round(bull / n * 100) + "% of stories" : ""),
+    card("Bearish", bear, "neg", n ? Math.round(bear / n * 100) + "% of stories" : ""), card("Neutral", n - bull - bear),
+    card("Average score", avg === null ? "–" : avg.toFixed(1), avg > 5.5 ? "pos" : avg < 4.5 ? "neg" : "", avg === null ? "" : kindName[kind(avg)]),
+    card("Best news", best ? esc(best.ticker) : "–", "pos", best ? best.news_score + " · " + esc(best.mood) : ""),
+    card("Worst news", worst ? esc(worst.ticker) : "–", "neg", worst ? worst.news_score + " · " + esc(worst.mood) : ""),
+  ].join("");
+  const sorted = summary.slice().sort((a, b) => (b.news_score ?? -1) - (a.news_score ?? -1));
+  const link = (u, t) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t || "")}</a>` : esc(t || "");
+  $("sumTable").innerHTML = `<thead><tr><th>Ticker</th><th class="num">News score</th><th>Mood</th><th class="num">Stories</th><th class="num">Bullish</th><th class="num">Neutral</th><th class="num">Bearish</th><th>Latest story</th><th>Most bullish</th><th>Most bearish</th></tr></thead><tbody>` +
+    sorted.map(s => { const k = kind(s.news_score);
+      return `<tr class="${k === "none" ? "" : k}"><td><span class="sym" data-t="${esc(s.ticker)}" title="Show only ${esc(s.ticker)}">${esc(s.ticker)}${tickPick === s.ticker ? " ✓" : ""}</span></td>
+        <td class="num"><span class="score s-${k}">${s.news_score ?? "–"}</span></td><td class="nw">${esc(s.mood)}</td><td class="num">${s.stories}</td>
+        <td class="num">${s.bullish}</td><td class="num">${s.neutral}</td><td class="num">${s.bearish}</td>
+        <td class="small">${s.latest ? esc(s.latest) + "<br>" : ""}${link(s.latest_url, s.latest_headline)}</td><td class="small">${link(s.most_bullish_url, s.most_bullish)}</td><td class="small">${link(s.most_bearish_url, s.most_bearish)}</td></tr>`;
+    }).join("") + "</tbody>";
+}
+$("sumTable").addEventListener("click", e => {
+  const s = e.target.closest(".sym"); if (!s) return;
+  tickPick = tickPick === s.dataset.t ? "" : s.dataset.t; $("tickFilter").value = tickPick; renderSummary(); Table.render();
+});
+$("tickFilter").onchange = () => { tickPick = $("tickFilter").value; renderSummary(); Table.render(); };
+
+// ---------------- stories table ----------------
+const COLS = [
+  {key: "published", label: "Published", type: "date", cls: "nw"},
+  {key: "ticker", label: "Ticker", cls: "nw"},
+  {key: "score", label: "Score", type: "num"},
+  {key: "rating", label: "Rating", cls: "nw"},
+  {key: "headline", label: "Headline (click to read)", cls: "head"},
+  {key: "summary", label: "Summary", cls: "sum"},
+  {key: "source", label: "Source", cls: "nw"},
+  {key: "events", label: "Topics"},
+  {key: "relevance", label: "Relevance", cls: "nw"},
+  {key: "reason", label: "Why this score", cls: "small"},
+  {key: "confidence", label: "Confidence", type: "num"},
+  {key: "age_hours", label: "Hours old", type: "num"},
+  {key: "other_tickers", label: "Also mentions", cls: "small"},
+  {key: "author", label: "Author", cls: "nw", hidden: true},
+  {key: "scored_by", label: "Scored by", cls: "nw", hidden: true},
+];
+const Table = {
+  prefs: store.get(PREF + "layout", null), q: "", chips: new Set(store.get(PREF + "chips", [])), filters: {}, filtersOn: false,
+  cols() {
+    const p = this.prefs || {}, order = p.order || COLS.map(c => c.key), hidden = p.hidden || COLS.filter(c => c.hidden).map(c => c.key);
+    const all = order.map(k => COLS.find(c => c.key === k)).filter(Boolean).concat(COLS.filter(c => !order.includes(c.key)));
+    return all.filter(c => !hidden.includes(c.key));
+  },
+  save() { store.set(PREF + "layout", this.prefs); },
+  get sort() { return (this.prefs && this.prefs.sort) || {key: "published", dir: -1}; },
+  text(r, c) {
+    const v = r[c.key];
+    if (v === null || v === undefined) return "";
+    if (Array.isArray(v)) return v.join(", ");
+    if (c.key === "confidence") return Math.round(v * 100) + "%";
+    if (c.key === "score") return Number(v).toFixed(1);
+    return String(v);
+  },
+  sortVal(r, c) {
+    const v = r[c.key];
+    if (c.key === "published") return r.published_utc || v || "";
+    if (typeof v === "number") return v;
+    if (Array.isArray(v)) return v.join(",").toLowerCase();
+    return v === null || v === undefined ? null : String(v).toLowerCase();
+  },
+  view() {
+    const cs = this.cols(), q = this.q;
+    let v = rows.filter(r => {
+      if (tickPick && r.ticker !== tickPick) return false;
+      const ks = ["bull", "neut", "bear"].filter(k => this.chips.has(k));
+      if (ks.length && !ks.includes(kind(r.score))) return false;
+      if (this.chips.has("rel") && r.relevance === "low") return false;
+      return true;
+    });
+    if (q) v = v.filter(r => cs.some(c => this.text(r, c).toLowerCase().includes(q)));
+    if (this.filtersOn) for (const [k, fv] of Object.entries(this.filters)) {
+      if (!fv.trim()) continue;
+      const c = COLS.find(x => x.key === k), m = /^(>=|<=|>|<|=)\s*(-?[\d.]+)$/.exec(fv.trim());
+      v = v.filter(r => {
+        if (m && typeof r[k] === "number") { const n = parseFloat(m[2]), x = c.key === "confidence" ? r[k] * 100 : r[k];
+          return m[1] === ">" ? x > n : m[1] === "<" ? x < n : m[1] === ">=" ? x >= n : m[1] === "<=" ? x <= n : x === n; }
+        return this.text(r, c).toLowerCase().includes(fv.trim().toLowerCase());
+      });
+    }
+    const s = this.sort, c = COLS.find(x => x.key === s.key);
+    if (c) v = v.map(r => [this.sortVal(r, c), r]).sort((a, b) => {
+      if (a[0] === null && b[0] === null) return 0; if (a[0] === null) return 1; if (b[0] === null) return -1;
+      return (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0) * s.dir; }).map(x => x[1]);
+    return v;
+  },
+  hl(t) { t = String(t); const q = this.q; if (!q) return esc(t); const i = t.toLowerCase().indexOf(q);
+    return i < 0 ? esc(t) : esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + q.length)) + "</mark>" + esc(t.slice(i + q.length)); },
+  cell(r, c) {
+    const t = this.text(r, c); let h = this.hl(t), cls = (c.cls || "") + (c.type === "num" ? " num" : "");
+    if (c.key === "score") h = `<span class="score s-${kind(r.score)}">${h}</span>`;
+    if (c.key === "headline" && r.url) h = `<a href="${esc(r.url)}" target="_blank" rel="noopener">${h}</a>`;
+    if (c.key === "events" && Array.isArray(r.events)) h = r.events.map(e => `<span class="tag">${this.hl(e)}</span>`).join("");
+    if (c.key === "ticker") h = `<span class="sym" data-t="${esc(r.ticker)}">${h}</span>`;
+    if (c.key === "summary" && r.summary === r.headline) h = "";
+    return `<td class="${cls.trim()}">${h}</td>`;
+  },
+  render() {
+    const cs = this.cols(), s = this.sort, thead = $("grid").querySelector("thead");
+    thead.innerHTML = `<tr class="heads">` + cs.map(c => `<th draggable="true" data-key="${c.key}" class="${c.type === "num" ? "num " : ""}${s.key === c.key ? "sorted" : ""}" title="Click to sort, drag to move">${esc(c.label)}<span class="arrow">${s.key === c.key ? (s.dir > 0 ? "&#9650;" : "&#9660;") : "&#8693;"}</span></th>`).join("") + "</tr>" +
+      (this.filtersOn ? `<tr class="filters">` + cs.map(c => `<th><input data-f="${c.key}" value="${esc(this.filters[c.key] || "")}" placeholder="${c.type === "num" ? ">5" : "filter"}"></th>`).join("") + "</tr>" : "");
+    $("filtBtn").textContent = this.filtersOn ? "Filters ✓" : "Filters";
+    this.renderBody();
+  },
+  renderBody() {
+    const cs = this.cols(), v = this.view(); this.last = v;
+    $("grid").querySelector("tbody").innerHTML = !rows.length ? `<tr><td class="empty" colspan="${cs.length}">Run a scan or open a saved one.</td></tr>`
+      : !v.length ? `<tr><td class="empty" colspan="${cs.length}">No stories match.</td></tr>`
+      : v.map((r, i) => `<tr data-i="${i}" class="${kind(r.score) === "none" ? "" : kind(r.score)}">` + cs.map(c => this.cell(r, c)).join("") + "</tr>").join("");
+    const b = v.filter(r => kind(r.score) === "bull").length, d = v.filter(r => kind(r.score) === "bear").length;
+    $("count").textContent = rows.length ? `${v.length} of ${rows.length} stories · ${b} bullish · ${v.length - b - d} neutral · ${d} bearish` : "";
+  },
+};
+const thead = $("grid").querySelector("thead");
+let dragKey = null;
+thead.addEventListener("click", e => {
+  const th = e.target.closest("tr.heads th"); if (!th || dragKey) return;
+  const k = th.dataset.key, c = COLS.find(x => x.key === k), s = Table.sort;
+  Table.prefs = Object.assign({}, Table.prefs, {sort: s.key === k ? {key: k, dir: -s.dir} : {key: k, dir: c.type === "num" || c.type === "date" ? -1 : 1}});
+  Table.save(); Table.render();
+});
+thead.addEventListener("dragstart", e => { const th = e.target.closest("th[data-key]"); if (th) { dragKey = th.dataset.key; e.dataTransfer.setData("text/plain", dragKey); } });
+thead.addEventListener("dragover", e => { const th = e.target.closest("tr.heads th"); if (!th || !dragKey) return; e.preventDefault(); thead.querySelectorAll(".drag-over").forEach(x => x.classList.remove("drag-over")); th.classList.add("drag-over"); });
+thead.addEventListener("drop", e => {
+  e.preventDefault(); const th = e.target.closest("tr.heads th"), from = dragKey; setTimeout(() => dragKey = null, 0);
+  if (!th || !from || th.dataset.key === from) return Table.render();
+  const p = Table.prefs || {}, order = (p.order || COLS.map(c => c.key)).slice(); COLS.forEach(c => { if (!order.includes(c.key)) order.push(c.key); });
+  order.splice(order.indexOf(from), 1); order.splice(order.indexOf(th.dataset.key), 0, from);
+  Table.prefs = Object.assign({}, p, {order}); Table.save(); Table.render();
+});
+thead.addEventListener("dragend", () => { setTimeout(() => dragKey = null, 0); thead.querySelectorAll(".drag-over").forEach(x => x.classList.remove("drag-over")); });
+thead.addEventListener("input", e => { const f = e.target.dataset.f; if (f) { Table.filters[f] = e.target.value; Table.renderBody(); } });
+$("grid").querySelector("tbody").addEventListener("click", e => {
+  const s = e.target.closest(".sym"); if (!s) return; tickPick = tickPick === s.dataset.t ? "" : s.dataset.t; $("tickFilter").value = tickPick; renderSummary(); Table.render();
+});
+$("grid").querySelector("tbody").addEventListener("dblclick", e => {
+  const tr = e.target.closest("tr[data-i]"); if (!tr || e.target.closest("a")) return;
+  const r = Table.last[+tr.dataset.i]; if (!r) return;
+  modal(r.ticker + " · " + (r.rating || ""), `${r.image ? `<img src="${esc(r.image)}" style="max-width:180px;float:right;margin:0 0 8px 12px;border-radius:6px">` : ""}
+    <p><b><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.headline)}</a></b></p><p>${esc(r.summary)}</p>
+    <dl><dt>Score</dt><dd><span class="score s-${kind(r.score)}">${r.score}</span> ${esc(r.rating)} (${Math.round((r.confidence || 0) * 100)}% confidence, scored by ${esc(r.scored_by)})</dd>
+    <dt>Why</dt><dd>${esc(r.reason)}</dd><dt>Topics</dt><dd>${esc((r.events || []).join(", ") || "–")}</dd><dt>Published</dt><dd>${esc(r.published)} (${r.age_hours} hours ago)</dd>
+    <dt>Source</dt><dd>${esc(r.source || "")}${r.author ? " · " + esc(r.author) : ""}</dd><dt>Relevance</dt><dd>${esc(r.relevance)}</dd>
+    <dt>Also mentions</dt><dd>${esc((r.other_tickers || []).join(", ") || "–")}</dd></dl>`);
+});
+$("q").oninput = () => { Table.q = $("q").value.trim().toLowerCase(); Table.renderBody(); };
+for (const c of document.querySelectorAll("#chips .chip")) {
+  if (Table.chips.has(c.dataset.f)) c.classList.add("on");
+  c.onclick = () => { const k = c.dataset.f; Table.chips.has(k) ? Table.chips.delete(k) : Table.chips.add(k); c.classList.toggle("on"); store.set(PREF + "chips", [...Table.chips]); Table.renderBody(); };
+}
+$("filtBtn").onclick = () => { Table.filtersOn = !Table.filtersOn; if (!Table.filtersOn) Table.filters = {}; Table.render(); };
+$("colsBtn").onclick = e => {
+  closeMenu(); const m = document.createElement("div"); m.className = "menu"; m.id = "menu";
+  const vis = new Set(Table.cols().map(c => c.key));
+  m.innerHTML = `<div class="note" style="margin-bottom:4px">Show or hide columns</div>` + COLS.map(c => `<label><input type="checkbox" data-k="${c.key}" ${vis.has(c.key) ? "checked" : ""}> ${esc(c.label)}</label>`).join("") +
+    `<div style="margin-top:6px"><button class="danger small" id="layoutReset">Reset layout</button></div>`;
+  document.body.appendChild(m); const r = e.target.getBoundingClientRect(); m.style.left = r.left + "px"; m.style.top = (r.bottom + 4) + "px";
+  m.addEventListener("change", ev => {
+    const k = ev.target.dataset.k, p = Table.prefs || {}, hidden = new Set(p.hidden || COLS.filter(c => c.hidden).map(c => c.key));
+    ev.target.checked ? hidden.delete(k) : hidden.add(k); Table.prefs = Object.assign({}, p, {hidden: [...hidden]}); Table.save(); Table.render();
+  });
+  $("layoutReset").onclick = () => { Table.prefs = null; localStorage.removeItem(PREF + "layout"); closeMenu(); Table.render(); toast("Layout reset"); };
+};
+function closeMenu() { const m = $("menu"); if (m) m.remove(); }
+document.addEventListener("mousedown", e => { const m = $("menu"); if (m && !m.contains(e.target) && e.target !== $("colsBtn")) closeMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+$("csvBtn").onclick = () => {
+  const cs = Table.cols().concat(Table.cols().some(c => c.key === "url") ? [] : [{key: "url", label: "Link"}]);
+  const q = s => /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  const lines = [cs.map(c => q(c.label)).join(","), ...Table.view().map(r => cs.map(c => q(Table.text(r, c))).join(","))];
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], {type: "text/csv"}));
+  a.download = (fileName.replace(/\.json$/, "") || "news_scan") + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// ---------------- saved scans ----------------
+let files = [];
+async function listFiles() {
+  try {
+    files = (await api("/api/files")).files.filter(f => /(^|\/)news_.*\.json$/i.test(f.name) && !/_summary\.json$/i.test(f.name))
+      .sort((a, b) => b.name.split("/").pop().localeCompare(a.name.split("/").pop()));
+  } catch (e) { files = []; $("fileInfo").className = "status error"; $("fileInfo").textContent = e.message; }
+  const cur = $("files").value;
+  $("files").innerHTML = files.length ? files.map(f => `<option value="${esc(f.name)}">${esc(prettyName(f.name))}</option>`).join("") : `<option value="">No saved news scans yet</option>`;
+  if (cur && files.some(f => f.name === cur)) $("files").value = cur;
+}
+function prettyName(n) {          // news_2026-12-02_18-40_NVDA-AAPL.json -> 12-02-2026 18:40 · NVDA, AAPL
+  const m = /^(?:news\/)?news_(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})_?(.*)\.json$/i.exec(n);
+  return m ? `${m[2]}-${m[3]}-${m[1]} ${m[4]}:${m[5]} · ${m[6].replace(/-/g, ", ") || "(no tickers in name)"}` : n;
+}
+async function openFile(name) {
+  if (!name) return;
+  try {
+    const r = await fetch("/api/file?name=" + encodeURIComponent(name)); if (!r.ok) throw new Error((await r.json()).error);
+    const data = await r.json();
+    let sum = [];
+    const sr = await fetch("/api/file?name=" + encodeURIComponent(name.replace(/\.json$/i, "_summary.json")));
+    if (sr.ok) sum = await sr.json();
+    $("files").value = name; setData(data, sum, name);
+  } catch (e) { $("fileInfo").className = "status error"; $("fileInfo").textContent = `Could not open ${name}: ${e.message}`; }
+}
+$("open").onclick = () => openFile($("files").value);
+$("files").ondblclick = () => openFile($("files").value);
+$("refreshFiles").onclick = listFiles;
+$("autoOpen").checked = store.get(PREF + "autoOpen", true);
+$("autoOpen").onchange = () => store.set(PREF + "autoOpen", $("autoOpen").checked);
+
+// ---------------- running a scan ----------------
+async function fillSources() {
+  const wl = store.get("hub:watchlists", {});
+  let tf = []; try { tf = (await api("/api/tickfiles")).files; } catch (e) {}
+  $("src").innerHTML = `<option value="">Fill from a Stock Hub watchlist, tick_ file or scan...</option>` +
+    (Object.keys(wl).length ? `<optgroup label="Watchlists">` + Object.keys(wl).sort().map(n => `<option value="wl:${esc(n)}">${esc(n)} (${wl[n].length})</option>`).join("") + "</optgroup>" : "") +
+    (tf.length ? `<optgroup label="tick_ files">` + tf.map(n => `<option value="tf:${esc(n)}">${esc(n)}</option>`).join("") + "</optgroup>" : "") +
+    `<optgroup label="Latest breakout scan"><option value="bo:">Newest bo_ scan picks</option></optgroup>`;
+}
+$("src").onchange = async () => {
+  const v = $("src").value; $("src").value = ""; if (!v) return;
+  try {
+    if (v.startsWith("wl:")) $("syms").value = (store.get("hub:watchlists", {})[v.slice(3)] || []).join(", ");
+    else if (v.startsWith("tf:")) $("syms").value = (await api("/api/tickfile?name=" + encodeURIComponent(v.slice(3)))).tickers.join(", ");
+    else { const r = await fetch("/api/file?name=@newest_bo"); if (!r.ok) throw new Error("no bo_ scans yet"); $("syms").value = [...new Set((await r.json()).map(x => x.symbol))].join(", "); }
+  } catch (e) { toast(e.message, false); }
+};
+function setRun(msg, err) { $("runStatus").className = "status" + (err ? " error" : ""); $("runStatus").innerHTML = msg; }
+$("run").onclick = async () => {
+  const syms = parseTickers($("syms").value); if (!syms.length) return toast("Enter at least one ticker", false);
+  store.set(PREF + "form", {syms: $("syms").value, days: $("days").value, limit: $("limit").value, relevant: $("relevant").checked, ai: $("ai").checked});
+  $("run").disabled = true; $("log").hidden = false; $("log").textContent = ""; setRun(`<span class="spinner"></span>Starting...`);
+  let job;
+  try {
+    job = await api("/api/job", {tool: "news", params: {symbols: syms, days: $("days").value, limit: $("limit").value, relevant: $("relevant").checked, ai: $("ai").checked}});
+    $("cancel").hidden = false; $("cancel").onclick = () => api(`/api/job/${job.id}/cancel`, {}).catch(() => {});
+    while (job.status === "running") {
+      await new Promise(r => setTimeout(r, 800));
+      job = await api(`/api/job/${job.id}`);
+      setRun(`<span class="spinner"></span>${esc((job.log[job.log.length - 1] || "working...").trim())} · ${Math.round(job.elapsed)}s`);
+      $("log").textContent = job.log.join("\n"); $("log").scrollTop = $("log").scrollHeight;
+    }
+    if (job.status === "cancelled") throw new Error("Cancelled.");
+    if (job.status === "error") throw new Error(job.error || "the scan failed");
+    const res = job.result;
+    setRun(`Done in ${Math.round(job.elapsed)}s · saved as ${esc(res.file)}`);
+    $("log").hidden = true;
+    await listFiles(); setData(res.rows, res.summary, res.file); $("files").value = res.file;
+  } catch (e) { setRun(esc(e.message), true); }
+  finally { $("run").disabled = false; $("cancel").hidden = true; }
+};
+
+$("helpBtn").onclick = () => modal("How to use the News Scanner", `
+  <dl><dt>Run a new scan</dt><dd>Type tickers (or fill them from a Stock Hub watchlist, a tick_ file or your newest breakout scan), choose how many days back and how many stories per ticker, then Scan news. Each scan is saved in the alpaca\news folder as <b>news_YYYY-MM-DD_HH-mm_TICKERS.json</b> plus a <b>_summary.json</b>.</dd>
+  <dt>Open a saved scan</dt><dd>Pick one from the list (newest first, shown as date · tickers) and press Open.</dd>
+  <dt>Score</dt><dd>0 = very bearish, 5 = neutral, 10 = very bullish. Green rows are bullish (6+), yellow neutral (4.5–5.5), red bearish (under 4.5).</dd>
+  <dt>News score (by ticker)</dt><dd>Average of that ticker's stories, with newer and more relevant stories counting more.</dd>
+  <dt>Why this score</dt><dd>The words or phrases that drove the score, e.g. "raises guidance", "downgrade", "not beat estimates".</dd>
+  <dt>Confidence</dt><dd>How many signal words were found; low confidence means the story had little clear good or bad news.</dd>
+  <dt>Relevance</dt><dd>Low = a round-up mentioning many tickers. Use "Relevant only" to hide those.</dd>
+  <dt>Topics</dt><dd>earnings, guidance, analyst, M&amp;A, FDA, legal, offering, buyback/dividend, insider, contract, management, price move.</dd>
+  <dt>Use Claude AI</dt><dd>Lets Claude write the summaries and scores with real judgment. Needs ANTHROPIC_API_KEY set on the PC running Stock Hub (each run costs a little).</dd>
+  <dt>Table</dt><dd>Click headings to sort, drag them to move, Columns to show or hide, Filters for a box under each column, Export CSV for Excel. Double-click a row for details. Your layout is remembered.</dd></dl>
+  <p class="note">Automated scores are a rough guide; read the story before acting. Not financial advice.</p>`);
+
+// ---------------- start ----------------
+(async () => {
+  const f = store.get(PREF + "form", null);
+  if (f) { $("syms").value = f.syms || ""; $("days").value = f.days || 3; $("limit").value = f.limit || 10; $("relevant").checked = !!f.relevant; $("ai").checked = !!f.ai; }
+  Table.render(); fillSources(); await listFiles();
+  if ($("autoOpen").checked && files.length) openFile(files[0].name);
+})();
+</script>
+</body>
+</html>

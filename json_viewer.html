@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSON Viewer</title>
+<style>
+  :root { --ink:#1b2430; --muted:#5b6675; --line:#dde3ea; --bg:#f6f8fb; --head:#1f3a5f;
+          --good:#137a3d; --goodbg:#e6f4ec; --bad:#b42318; --badbg:#fdecea; --accent:#2e6db4; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  /* the page fills the window exactly; only the table scrolls, so its side-to-side bar is always visible */
+  body { margin:0; font:14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--ink); background:var(--bg);
+         height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+  header { background:var(--head); color:#fff; padding:10px 24px; flex:none; }
+  header h1 { margin:0; font-size:20px; font-weight:600; }
+  header p { margin:2px 0 0; color:#c9d6e6; font-size:12.5px; }
+  main { padding:12px 24px 12px; flex:1; min-height:0; display:flex; flex-direction:column; }
+  main > .panel { flex:none; }
+  main > .panel.grow { flex:1; min-height:0; display:flex; flex-direction:column; margin-bottom:0; }
+  .panel.grow .toolbar { flex:none; }
+  #colpanel[open] .cols { max-height:22vh; overflow:auto; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:16px; }
+  .filebar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .filebar #fileinfo { margin:0; flex:1; min-width:240px; }
+  #toggleDrop { padding:6px 12px; }
+  #drop { display:none; margin-top:10px; border:2px dashed #b8c4d4; border-radius:8px; padding:18px; text-align:center; color:var(--muted); transition:.15s; }
+  #drop.open { display:block; }
+  body.dragging-file #drop { display:block; }
+  .panel.compact { padding:10px 16px; }
+  #drop.over { border-color:var(--accent); background:#eef4fc; color:var(--accent); }
+  #drop button { margin-left:8px; }
+  button { font:inherit; font-weight:600; padding:7px 14px; border-radius:6px; border:1px solid var(--accent);
+           background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  #fileinfo { font-size:13px; color:var(--muted); min-height:18px; }
+  #fileinfo.error { color:var(--bad); font-weight:600; }
+  .toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .toolbar .left { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  input[type=search] { font:inherit; padding:8px 10px; border:1px solid #c5ceda; border-radius:6px; width:240px; }
+  #helpSearch { width:100%; }
+  select { font:inherit; padding:7px 8px; border:1px solid #c5ceda; border-radius:6px; background:#fff; }
+  #count { font-size:13px; color:var(--muted); }
+  .tablewrap { overflow:auto; flex:1; min-height:120px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  table { border-collapse:collapse; width:max-content; min-width:100%; }
+  th, td { padding:7px 10px; border-bottom:1px solid var(--line); white-space:nowrap; text-align:left; }
+  th { position:sticky; top:0; background:#eef2f7; font-size:12px; letter-spacing:.02em; color:#34445a;
+       cursor:pointer; user-select:none; z-index:1; }
+  th:hover { background:#e1e8f1; }
+  th .arrow { color:#9aa7b8; margin-left:4px; font-size:10px; }
+  th.sorted .arrow { color:var(--accent); }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .first { position:sticky; left:0; background:#fff; font-weight:700; }
+  th.first { background:#eef2f7; z-index:2; }
+  th[draggable=true] { cursor:grab; }
+  th.dragging { opacity:.4; }
+  th.drop-left { box-shadow:inset 3px 0 0 var(--accent); }
+  th.drop-right { box-shadow:inset -3px 0 0 var(--accent); }
+  .hint { font-size:12px; color:var(--muted); }
+  .tickexport { display:flex; gap:6px; align-items:center; }
+  .istar { color:#d4a000; margin-right:5px; font-size:13px; cursor:help; }
+  header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+  #helpBtn { background:#fff; color:var(--head); border-color:#fff; white-space:nowrap; }
+  dialog { border:none; border-radius:10px; padding:0; width:min(980px, 94vw); max-height:88vh;
+           box-shadow:0 20px 60px rgba(15,30,50,.35); color:var(--ink); }
+  dialog::backdrop { background:rgba(20,30,45,.45); }
+  .dlg-head { display:flex; justify-content:space-between; align-items:center; padding:14px 20px;
+              background:var(--head); color:#fff; position:sticky; top:0; z-index:3; }
+  .dlg-head h2 { margin:0; font-size:17px; font-weight:600; }
+  .dlg-head button { background:transparent; border:1px solid #c9d6e6; color:#fff; padding:4px 12px; }
+  .dlg-body { padding:16px 20px 22px; overflow:auto; max-height:calc(88vh - 56px); }
+  .dlg-body p { margin:0 0 10px; color:#3a4757; }
+  #helpSearch { width:100%; margin:4px 0 12px; }
+  .help-table { width:100%; border-collapse:collapse; }
+  .help-table th, .help-table td { white-space:normal; vertical-align:top; padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; }
+  .help-table th { position:static; background:#eef2f7; cursor:default; font-size:12px; }
+  .help-table td:first-child { font-family:Consolas, monospace; font-size:12.5px; white-space:nowrap; font-weight:600; }
+  .help-table tr.group td { background:#f4f7fb; font-family:inherit; font-weight:700; color:var(--head); font-size:13px; padding-top:12px; }
+  .help-table td.read { color:var(--muted); }
+  .help-table tr.incol td:first-child { color:var(--accent); }
+  tbody tr:hover td { background:#f4f8fd; }
+  .neg { color:var(--bad); } .pos { color:var(--good); }
+  .pill { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:600; }
+  .yes { background:var(--goodbg); color:var(--good); } .no { background:var(--badbg); color:var(--bad); }
+  td.long { white-space:normal; min-width:280px; max-width:440px; color:#3a4757; }
+  td.nested { font-family:Consolas, monospace; font-size:12px; color:#4a5768; max-width:340px; overflow:hidden; text-overflow:ellipsis; }
+  .empty { padding:30px; text-align:center; color:var(--muted); }
+  mark { background:#fff2a8; padding:0; }
+  a { color:var(--accent); }
+  details { margin-top:10px; font-size:13px; }
+  .cols { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; }
+  .cols label { display:flex; gap:5px; align-items:center; font-size:13px; }
+  .toslink { cursor:pointer; text-decoration:underline dotted #8aa0bb; text-underline-offset:3px; }
+  .toslink:hover { color:#2e6db4; text-decoration:underline solid; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>JSON Viewer</h1>
+    <p>Open a results file (breakout_scan, ma_check, rsi_check, insider_scan, account_overview...) to view it as a sortable, searchable table. Nothing is uploaded: the file stays on this computer.</p>
+  </div>
+  <button id="helpBtn" title="What the scan_today.json fields mean">? Help: field definitions</button>
+</header>
+<main>
+  <section class="panel compact">
+    <div class="filebar">
+      <button id="pick">Choose file</button>
+      <button id="toggleDrop" class="secondary" aria-expanded="false" title="Show the drag-and-drop area">Drag &amp; drop &#9662;</button>
+      <input id="file" type="file" accept=".json" hidden>
+      <div id="fileinfo"></div>
+    </div>
+    <div id="drop">Drop a .json file here (you can also drop it anywhere on the page)</div>
+    <details id="colpanel" hidden><summary>Show / hide columns</summary><div class="cols" id="cols"></div></details>
+  </section>
+
+  <section class="panel grow">
+    <div class="toolbar">
+      <div class="left">
+        <input id="search" type="search" placeholder="Search the table..." title="Tip: drag column headers to reorder them; click a header to sort" disabled>
+        <select id="section" hidden title="This file has several sections"></select>
+      </div>
+      <span id="count"></span>
+      <button id="reset" class="secondary" disabled title="Forget saved column order, hidden columns and sort for this kind of file">Reset layout</button>
+      <span class="tickexport">
+        <select id="tickFormat" title="Format for the ticker export" disabled>
+          <option value="txt">Tickers: comma list (.txt)</option>
+          <option value="json">Tickers: JSON list (.json)</option>
+        </select>
+        <button id="tickExport" class="secondary" disabled title="Save just the ticker symbols of the rows shown">Export tickers</button>
+      </span>
+      <button id="csv" class="secondary" disabled>Export CSV</button>
+    </div>
+    <div class="tablewrap"><table id="grid"><thead></thead><tbody><tr><td class="empty">No file loaded yet.</td></tr></tbody></table></div>
+  </section>
+</main>
+
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="dlg-head"><h2 id="helpTitle">scan_today.json field definitions</h2><button id="helpClose" aria-label="Close">Close &#10005;</button></div>
+  <div class="dlg-body">
+    <p>Output of <b>breakout_scan.py</b>. Each row is either an <b>early</b>-warning setup (may be about to break out) or a confirmed <b>breakout</b> (closed above resistance on heavy volume); the <code>scanner</code> field says which.
+       Early-warning score = 30% accumulation + 30% tightening + 40% relative strength, plus up to 15 points for insider buying, capped at 100.
+       By default, setups need an accumulation score of at least 50 and a tightening score of at least 60, and volume drying up in the base counts toward tightening.
+       Every row also records whether the market (SPY) was above its 50-day average.</p>
+    <input id="helpSearch" type="search" placeholder="Filter definitions...">
+    <table class="help-table"><thead><tr><th style="width:190px">Field</th><th>Meaning</th><th style="width:260px">How to read it</th></tr></thead><tbody id="helpBody"></tbody></table>
+    <p class="hint" style="margin-top:10px">Fields in blue are columns in the file you have open. A <span style="color:#d4a000">&#9733;</span> next to a ticker means the row has insider buying (hover it to see who).</p>
+  </div>
+</dialog>
+
+<script src="scan_today.js" onerror="void 0"></script>
+<script>
+const $ = id => document.getElementById(id);
+let sections = {}, rows = [], cols = [], defaultCols = [], hidden = new Set(), sortKey = null, sortDir = 1;
+let prefKey = null, dragKey = null;
+
+// ---------- saved preferences (per kind of file: the set of column names) ----------
+// Pages opened straight from a file can't use cookies, so preferences live in the
+// browser's localStorage. Each kind of file (breakout scan, ma_check, ...) keeps its own layout.
+function signature(keys) {
+  const str = [...keys].sort().join("|");
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+  return "jsonviewer:" + h.toString(36);
+}
+function loadPrefs() {
+  try { return JSON.parse(localStorage.getItem(prefKey) || "null"); } catch (e) { return null; }
+}
+function savePrefs() {
+  if (!prefKey) return;
+  try {
+    localStorage.setItem(prefKey, JSON.stringify({
+      order: cols.map(c => c.key), hidden: [...hidden], sortKey, sortDir, saved: Date.now()}));
+  } catch (e) { /* storage unavailable: layout just won't be remembered */ }
+}
+function applyPrefs() {
+  const p = loadPrefs();
+  if (!p) return false;
+  const byKey = new Map(defaultCols.map(c => [c.key, c]));
+  const ordered = (p.order || []).filter(k => byKey.has(k)).map(k => byKey.get(k));
+  const rest = defaultCols.filter(c => !ordered.includes(c));      // columns new since last time
+  cols = [...ordered, ...rest];
+  hidden = new Set((p.hidden || []).filter(k => byKey.has(k)));
+  if (p.sortKey && byKey.has(p.sortKey)) { sortKey = p.sortKey; sortDir = p.sortDir === -1 ? -1 : 1; }
+  return true;
+}
+function renderColumnChecks() {
+  $("cols").innerHTML = cols.map(c =>
+    `<label><input type="checkbox" data-key="${esc(c.key)}" ${hidden.has(c.key) ? "" : "checked"}>${esc(c.key)}</label>`).join("");
+}
+
+// ---------- loading ----------
+function parseText(text) {
+  text = text.replace(/^﻿/, "").trim();
+  try { return JSON.parse(text); }
+  catch (e) {                                  // JSON Lines: one object per line
+    const lines = text.split(/\r?\n/).filter(l => l.trim());
+    try { return lines.map(l => JSON.parse(l)); }
+    catch (e2) { throw new Error("Not valid JSON: " + e.message); }
+  }
+}
+
+function findSections(data) {
+  // Returns {name: arrayOfObjects}. A plain array is one section; an object holding arrays
+  // (like account_overview's --json output) becomes one section per array.
+  if (Array.isArray(data)) return {"All rows": data.map(x => (x && typeof x === "object" && !Array.isArray(x)) ? x : {value: x})};
+  if (data && typeof data === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(data)) {
+      if (Array.isArray(v) && v.length && typeof v[0] === "object") out[k] = v;
+    }
+    const scalars = Object.fromEntries(Object.entries(data).filter(([, v]) => !Array.isArray(v)));
+    for (const [k, v] of Object.entries(scalars)) {
+      if (v && typeof v === "object" && !Array.isArray(v)) out[k] = [v];   // e.g. "account": {...}
+    }
+    if (Object.keys(out).length) return out;
+    return {"All rows": [data]};
+  }
+  return {"All rows": [{value: data}]};
+}
+
+function showData(text, name, sizeBytes, modified) {
+  const data = parseText(text);
+  sections = findSections(data);
+  const names = Object.keys(sections);
+  const sel = $("section");
+  sel.innerHTML = names.map(n => `<option>${esc(n)}</option>`).join("");
+  sel.hidden = names.length < 2;
+  setInfo(`Loaded ${name} (${(sizeBytes / 1024).toFixed(1)} KB` + (modified ? `, last changed ${modified.toLocaleString()}` : "") + ")");
+  showSection(names[0]);
+}
+
+async function loadFile(f) {
+  if (!f) return;
+  if (!/\.json$/i.test(f.name)) { setInfo(`${f.name} isn't a .json file.`, true); return; }
+  try {
+    showData(await readText(f), f.name, f.size, new Date(f.lastModified));
+  } catch (e) {
+    setInfo("Could not open " + f.name + ": " + e.message, true);
+  }
+}
+
+// ---------- open the newest bo_..._scan.json automatically on start-up ----------
+// Through ma_web.py (http://127.0.0.1:8765/viewer): asks the server for the newest bo_ file.
+// Double-clicked page: browsers can't list the folder, so it reads scan_today.js, which
+// breakout_scan.py rewrites with every new bo_ scan (or run "python make_autoload.py").
+const AUTO_FILE = "bo_*_scan.json";
+async function autoLoad() {
+  if (location.protocol !== "file:") {
+    try {
+      const res = await fetch("latest_bo_scan.json?t=" + Date.now(), {cache: "no-store"});
+      if (res.ok) {
+        const buf = await res.arrayBuffer();
+        const name = res.headers.get("X-File-Name") || "latest bo_ scan";
+        showData(decodeBuffer(buf), name, buf.byteLength, null);
+        setInfo(`Auto-loaded newest scan ${name} (${(buf.byteLength / 1024).toFixed(1)} KB)`);
+        return;
+      }
+    } catch (e) { /* fall back to scan_today.js below */ }
+  }
+  const d = window.AUTOLOAD_DATA;          // newest bo_ scan, written by breakout_scan.py
+  if (location.protocol === "file:" || (d && d.text)) {
+    if (d && d.text) {
+      try {
+        showData(d.text, d.name, d.bytes || d.text.length, null);
+        const restored = $("fileinfo").textContent.includes("saved layout restored") ? " · saved layout restored" : "";
+        setInfo(`Auto-loaded newest scan ${d.name} (${((d.bytes || d.text.length) / 1024).toFixed(1)} KB, saved ${d.saved})${restored}`);
+      }
+      catch (e) { setInfo("Could not auto-load " + d.name + ": " + e.message, true); }
+    } else {
+      setInfo(`No bo_ scan auto-loaded yet: run "python breakout_scan.py" (it saves bo_YYYY-MM-DD_HH-mm_scan.json ` +
+              `and updates scan_today.js), then refresh. You can also choose a file.`);
+    }
+    return;
+  }
+  try {
+    const res = await fetch(AUTO_FILE + "?t=" + Date.now(), {cache: "no-store"});
+    if (!res.ok) { setInfo(`${AUTO_FILE} not found in the alpaca folder yet. Choose a file, or run breakout_scan.py -o scan_today.`); return; }
+    const buf = await res.arrayBuffer();
+    const mod = res.headers.get("Last-Modified");
+    showData(decodeBuffer(buf), AUTO_FILE, buf.byteLength, mod ? new Date(mod) : null);
+  } catch (e) {
+    setInfo(`Could not open ${AUTO_FILE} automatically: ${e.message}`, true);
+  }
+}
+
+async function readText(f) { return decodeBuffer(await f.arrayBuffer()); }
+
+function decodeBuffer(buf) {                     // handles UTF-8 and PowerShell's UTF-16
+  const b = new Uint8Array(buf);
+  if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder("utf-16le").decode(buf);
+  if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder("utf-16be").decode(buf);
+  return new TextDecoder("utf-8").decode(buf);
+}
+
+function showSection(name) {
+  rows = sections[name] || [];
+  const seen = new Map();
+  for (const r of rows) for (const k of Object.keys(r)) if (!seen.has(k)) seen.set(k, seen.size);
+  cols = [...seen.keys()].map(key => ({key, type: detectType(key)}));
+  // put a symbol / ticker / name column first if present
+  const firstKey = ["symbol", "ticker", "name"].find(k => seen.has(k));
+  if (firstKey) cols = [cols.find(c => c.key === firstKey), ...cols.filter(c => c.key !== firstKey)];
+  defaultCols = cols.slice();
+  hidden = new Set(); sortKey = null; sortDir = 1;
+  prefKey = cols.length ? signature(cols.map(c => c.key)) : null;
+  const restored = applyPrefs();
+  renderColumnChecks();
+  $("reset").disabled = cols.length === 0;
+  if (restored) setInfo($("fileinfo").textContent + " · saved layout restored");
+  $("colpanel").hidden = cols.length === 0;
+  $("search").disabled = rows.length === 0;
+  $("csv").disabled = rows.length === 0;
+  const hasTicker = cols.some(c => TICKER_KEYS.includes(c.key));
+  $("tickExport").disabled = $("tickFormat").disabled = !hasTicker;
+  $("tickExport").title = hasTicker ? "Save just the ticker symbols of the rows shown"
+                                    : "This file has no symbol or ticker column";
+  render();
+}
+
+// ---------- types ----------
+const DATE_RE = /^(\d{2})-(\d{2})-(\d{4})(?: (\d{2}):(\d{2}))?$/;          // mm-dd-yyyy hh:mm
+const ISO_RE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+
+function detectType(key) {
+  const vals = rows.map(r => r[key]).filter(v => v !== null && v !== undefined && v !== "");
+  if (!vals.length) return "text";
+  if (vals.every(v => typeof v === "boolean")) return "bool";
+  if (vals.every(v => typeof v === "number" || (typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v.trim())))) return "num";
+  if (vals.every(v => typeof v === "string" && (DATE_RE.test(v) || ISO_RE.test(v)))) return "date";
+  if (vals.some(v => typeof v === "object")) return "nested";
+  if (vals.some(v => typeof v === "string" && v.length > 60)) return "long";
+  return "text";
+}
+
+function dateValue(s) {
+  let m = DATE_RE.exec(s);
+  if (m) return Date.UTC(+m[3], +m[1] - 1, +m[2], +(m[4] || 0), +(m[5] || 0));
+  const t = Date.parse(s);
+  return isNaN(t) ? null : t;
+}
+
+function sortValue(r, c) {
+  const v = r[c.key];
+  if (v === null || v === undefined || v === "") return null;
+  if (c.type === "num") return typeof v === "number" ? v : parseFloat(v);
+  if (c.type === "bool") return v ? 1 : 0;
+  if (c.type === "date") return dateValue(v);
+  if (typeof v === "object") return JSON.stringify(v).toLowerCase();
+  return String(v).toLowerCase();
+}
+
+function isPctKey(k) { return /pct|percent|change|_vs_|plpc/i.test(k); }
+
+function display(r, c) {
+  const v = r[c.key];
+  if (v === null || v === undefined) return "";
+  if (c.type === "bool") return v ? "Yes" : "No";
+  if (c.type === "num") {
+    const n = typeof v === "number" ? v : parseFloat(v);
+    if (Number.isInteger(n) && Math.abs(n) >= 1000) return n.toLocaleString();
+    return Math.abs(n) >= 1000 ? n.toLocaleString(undefined, {maximumFractionDigits: 2}) : String(n);
+  }
+  if (typeof v === "object") {
+    if (Array.isArray(v) && v.every(x => typeof x !== "object")) return v.join(", ");
+    return JSON.stringify(v);
+  }
+  return String(v);
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch])); }
+function highlight(text, q) {
+  if (!q) return esc(text);
+  const i = text.toLowerCase().indexOf(q);
+  if (i < 0) return esc(text);
+  return esc(text.slice(0, i)) + "<mark>" + esc(text.slice(i, i + q.length)) + "</mark>" + esc(text.slice(i + q.length));
+}
+
+// ---------- rendering ----------
+function hasInsiders(r) {
+  const v = r.insiders;
+  if (Array.isArray(v)) return v.some(x => x !== null && x !== undefined && String(x).trim() !== "");
+  if (v && typeof v === "object") return Object.keys(v).length > 0;
+  return v !== null && v !== undefined && String(v).trim() !== "" && v !== false;
+}
+function visibleCols() { return cols.filter(c => !hidden.has(c.key)); }
+
+function render() {
+  const vc = visibleCols();
+  $("grid").querySelector("thead").innerHTML = "<tr>" + vc.map((c, i) => {
+    const on = c.key === sortKey;
+    return `<th draggable="true" data-key="${esc(c.key)}" class="${i === 0 ? "first " : ""}${on ? "sorted" : ""}" title="Click to sort by ${esc(c.key)} · drag to move">${esc(c.key)}<span class="arrow">${on ? (sortDir > 0 ? "&#9650;" : "&#9660;") : "&#8693;"}</span></th>`;
+  }).join("") + "</tr>";
+
+  const q = $("search").value.trim().toLowerCase();
+  let view = rows.filter(r => !q || cols.some(c => display(r, c).toLowerCase().includes(q)));
+  if (sortKey) {
+    const c = cols.find(x => x.key === sortKey);
+    view = view.slice().sort((a, b) => {
+      const x = sortValue(a, c), y = sortValue(b, c);
+      if (x === null && y === null) return 0;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      return (x < y ? -1 : x > y ? 1 : 0) * sortDir;
+    });
+  }
+  const body = $("grid").querySelector("tbody");
+  if (!rows.length) body.innerHTML = `<tr><td class="empty" colspan="${Math.max(vc.length, 1)}">${cols.length ? "This section is empty." : "No file loaded yet."}</td></tr>`;
+  else if (!view.length) body.innerHTML = `<tr><td class="empty" colspan="${vc.length}">No rows match "${esc(q)}".</td></tr>`;
+  else body.innerHTML = view.map(r => "<tr>" + vc.map((c, i) => {
+    const text = display(r, c);
+    let cls = i === 0 ? "first" : "";
+    let html = highlight(text, q);
+    if (c.type === "num") {
+      cls += " num";
+      const n = parseFloat(r[c.key]);
+      if (isPctKey(c.key) && !isNaN(n)) cls += n > 0 ? " pos" : n < 0 ? " neg" : "";
+    } else if (c.type === "bool" && text) {
+      html = `<span class="pill ${r[c.key] ? "yes" : "no"}">${html}</span>`;
+    } else if (c.type === "long") cls += " long";
+    else if (c.type === "nested") cls += " nested";
+    if (typeof r[c.key] === "string" && /^https?:\/\//.test(r[c.key])) html = `<a href="${esc(r[c.key])}" target="_blank" rel="noopener">${html}</a>`;
+    let tip = c.type === "nested" ? esc(text) : "";
+    if ((c.key === "symbol" || c.key === "ticker") && text && !/\s/.test(text))
+      html = `<span class="toslink" data-sym="${esc(text.toUpperCase())}" title="Open ${esc(text)} chart in thinkorswim">${html}</span>`;
+    if ((c.key === "symbol" || c.key === "ticker") && hasInsiders(r)) {          // star = insider buying
+      const who = Array.isArray(r.insiders) ? r.insiders.join("; ") : String(r.insiders);
+      html = `<span class="istar" aria-label="Insider buying">&#9733;</span>${html}`;
+      tip = esc("Insider buying: " + who);
+    }
+    return `<td class="${cls.trim()}" title="${tip}">${html}</td>`;
+  }).join("") + "</tr>").join("");
+  $("count").textContent = rows.length ? `Showing ${view.length} of ${rows.length} rows · ${vc.length} of ${cols.length} columns` : "";
+}
+
+function setInfo(msg, err) { const el = $("fileinfo"); el.textContent = msg; el.className = err ? "error" : ""; }
+
+// ---------- help: field definitions for scan_today.json ----------
+const FIELD_HELP = [
+  ["Fields in every row"],
+  ["scanner", "Which list the row belongs to: early or breakout", ""],
+  ["symbol", "Stock ticker", ""],
+  ["name", "Company name from Alpaca", ""],
+  ["score", "Early-warning score, 0 to 100 (for breakouts, the score the day before the breakout)", "Higher = stronger setup; 60 is the default cut-off"],
+  ["price", "Latest daily closing price", ""],
+  ["accumulation_score", "Buying-pressure component, 0 to 100", "Built from cmf20, up_down_vol_ratio and obv_new_high; setups below 50 are dropped by default"],
+  ["tightening_score", "Price-range tightening component, 0 to 100", "Built from atr_ratio_10_50, bb_width_pctile, nr7 and (by default) vol_trend_10_50; setups below 60 are dropped by default"],
+  ["rs_score", "Relative-strength component, 0 to 100", "Built from rs_rank, rs_change_63d_pct and rs_line_new_high"],
+  ["rs_rank", "Performance rank against every stock scanned, 1 (weakest) to 99 (strongest)", "80+ = market leader"],
+  ["insider_buys", "Number of unplanned open-market insider purchases in the lookback window", "0 = none found"],
+  ["insider_buy_value", "Total dollar value of those purchases", ""],
+  ["insider_latest", "Date of the most recent purchase (mm-dd-yyyy 00:00)", ""],
+  ["insiders", "Names of the insiders who bought, as filed with the SEC", "10% owners (e.g. a fund) count as insiders"],
+  ["summary", "One-line, plain-English reading of the row", ""],
+  ["market_ok", "Was the market healthy at scan time: SPY above its 50-day average", "false = weak market; breakouts fail more often"],
+  ["market_note", "SPY's price, its 50-day average and the gap between them", ""],
+  ["Setup signals (both lists)"],
+  ["pocket_pivot", "true if the stock had at least one pocket pivot in the last 10 days", "An up day with more volume than any down day in the 10 days before it: a sign funds are buying"],
+  ["pocket_pivots_10d", "How many pocket pivots in the last 10 trading days", "2+ = repeated buying"],
+  ["last_pocket_pivot", "Date of the most recent pocket pivot", ""],
+  ["pocket_pivot_today", "The latest bar itself was a pocket pivot", ""],
+  ["ma_stacked", "Moving averages in bullish order: price > 10-day EMA > 21-day EMA > 50-day > 200-day, with the 50 and 200 rising", "true = a strong, orderly uptrend"],
+  ["ma_stack_score", "How many of those 6 checks pass (0-6)", "5-6 = nearly stacked"],
+  ["ema10 / ema21", "10-day and 21-day exponential moving averages", "Short-term trend lines"],
+  ["vcp", "Volatility contraction pattern: 2+ pullbacks in the base, each at least 10% shallower than the last, the latest 10% or less", "true = sellers drying up, a classic pre-breakout base"],
+  ["vcp_contractions", "Number of pullbacks found in the last 60 days, since the base's high", ""],
+  ["vcp_depths", "Depth of each pullback, oldest first, e.g. 21/11/6%", "Shrinking numbers = tightening"],
+  ["adr_pct", "Average daily range: the typical high-to-low move over 20 days, as % of price", "Under 2% = sleepy; 3-6% = moves well; above 8% = very wild"],
+  ["setup_bonus", "Points added to the score: +5 each for a pocket pivot, stacked averages and a VCP", "0-15; turn off with --no-setup-bonus"],
+  ["Early-warning fields"],
+  ["pivot", "Highest high of the 15 days before today: the resistance a breakout must clear", "The price to watch"],
+  ["pct_to_pivot", "How far the price is below the pivot, in %", "Smaller = closer to breaking out"],
+  ["insider_bonus", "Points added for insider buying: 10 for any unplanned purchase, 15 if two or more insiders bought or the total is $250,000+", "0 = none found"],
+  ["cmf20", "Chaikin Money Flow over 20 days, from -1 to +1: are closes near the day's high on heavy volume?", "Above 0 = buying pressure; 0.1+ is strong"],
+  ["up_down_vol_ratio", "Volume on up days divided by volume on down days, last 50 days", "Above 1 = more volume on up days"],
+  ["obv_new_high", "On-Balance Volume at a 50-day high", "true = volume flow keeps rising"],
+  ["vol_trend_10_50", "Average volume of the last 10 days divided by the 50 days before that (for breakouts: as of the day before)", "Below 0.8 = drying up (classic quiet base); above 1.2 = rising"],
+  ["rvol_today", "Latest day's volume divided by its 50-day average", "Above 1 = busier than normal today"],
+  ["atr_ratio_10_50", "Average daily range over 10 days divided by 50 days", "Below 1 = ranges shrinking; 0.7 or less is tight"],
+  ["bb_width_pctile", "Bollinger Band width compared with the last 120 days, as a percentile", "Low = unusually tight (0 = tightest in six months)"],
+  ["range10_pct", "High-to-low range of the last 10 days as % of price", "Smaller = tighter base"],
+  ["nr7", "Today's range is the narrowest of the last 7 days", "true = coiling"],
+  ["rs_line_new_high", "The stock/SPY ratio is at a 50-day high", "true = outperforming the market now"],
+  ["rs_change_63d_pct", "Change in the stock/SPY ratio over about 3 months, in %", "Positive = beating the S&P 500"],
+  ["sma50", "50-day simple moving average", "Must be above sma200 (uptrend filter)"],
+  ["sma200", "200-day simple moving average", "Price must be above it (uptrend filter)"],
+  ["avg_dollar_volume", "Average dollars traded per day, last 20 days", "Liquidity"],
+  ["as_of", "Date of the daily bar the row is based on", ""],
+  ["Breakout fields"],
+  ["grade", "Setup quality before the breakout: A = pre-breakout score 70+, B = 60 to 69, C = below 60", "A = broke out of a tight, accumulating base"],
+  ["breakout_date", "Date of the breakout bar (mm-dd-yyyy 00:00)", ""],
+  ["days_ago", "Trading days between the breakout and the latest bar", "0 = the latest day"],
+  ["breakout_close", "Closing price on the breakout day", ""],
+  ["resistance", "The level it broke through", ""],
+  ["resistance_type", "How resistance was defined, e.g. \"15-day range top\" or \"52-week high\"", "Set with --resistance"],
+  ["pct_above_resistance", "How far the breakout close cleared resistance, in %", "Large gaps can mean a chase"],
+  ["rel_volume", "Breakout-day volume divided by the 50-day average", "1.5 or more by default; 2+ is strong"],
+  ["close_position", "Where the close sat in the day's range, 0 = low, 1 = high", "Near 1 = buyers held control into the close"],
+  ["volume", "Breakout-day volume", ""],
+  ["avg_volume_50", "50-day average volume before the breakout", ""],
+  ["was_early_warning", "The stock met the early-warning score the day before", "true = the scanner saw it coming"],
+];
+
+function renderHelp() {
+  const q = $("helpSearch").value.trim().toLowerCase();
+  const open = new Set(cols.map(c => c.key));
+  let html = "", pendingGroup = null;
+  for (const row of FIELD_HELP) {
+    if (row.length === 1) { pendingGroup = row[0]; continue; }
+    const [field, meaning, read] = row;
+    if (q && ![field, meaning, read].some(t => t.toLowerCase().includes(q))) continue;
+    if (pendingGroup) { html += `<tr class="group"><td colspan="3">${esc(pendingGroup)}</td></tr>`; pendingGroup = null; }
+    html += `<tr class="${open.has(field) ? "incol" : ""}"><td>${highlight(field, q)}</td><td>${highlight(meaning, q)}</td><td class="read">${highlight(read, q)}</td></tr>`;
+  }
+  $("helpBody").innerHTML = html || `<tr><td colspan="3" class="read">No definitions match "${esc(q)}".</td></tr>`;
+}
+$("helpBtn").addEventListener("click", () => {
+  $("helpSearch").value = "";
+  renderHelp();
+  $("help").showModal();
+  $("helpSearch").focus();
+});
+$("helpClose").addEventListener("click", () => $("help").close());
+$("help").addEventListener("click", e => { if (e.target === $("help")) $("help").close(); });   // click outside closes
+$("helpSearch").addEventListener("input", renderHelp);
+$("help").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); $("help").close(); } });
+
+// ---------- events ----------
+$("pick").addEventListener("click", () => $("file").click());
+function setDropOpen(open) {
+  $("drop").classList.toggle("open", open);
+  $("toggleDrop").setAttribute("aria-expanded", String(open));
+  $("toggleDrop").innerHTML = open ? "Drag &amp; drop &#9652;" : "Drag &amp; drop &#9662;";
+  try { localStorage.setItem("jsonviewer:dropOpen", open ? "1" : "0"); } catch (e) {}
+}
+$("toggleDrop").addEventListener("click", () => setDropOpen(!$("drop").classList.contains("open")));
+try { if (localStorage.getItem("jsonviewer:dropOpen") === "1") setDropOpen(true); } catch (e) {}
+let dragDepth = 0;
+document.addEventListener("dragenter", e => {
+  if (dragKey || !e.dataTransfer || ![...e.dataTransfer.types].includes("Files")) return;
+  dragDepth++; document.body.classList.add("dragging-file");
+});
+document.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging-file"); } });
+document.addEventListener("drop", () => { dragDepth = 0; document.body.classList.remove("dragging-file"); });
+$("file").addEventListener("change", e => loadFile(e.target.files[0]));
+const drop = $("drop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => loadFile(e.dataTransfer.files[0]));
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => {
+  e.preventDefault();
+  if (dragKey) return;                                  // a column was dropped, not a file
+  if (e.target !== drop && !drop.contains(e.target) && e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+});
+$("search").addEventListener("input", render);
+$("section").addEventListener("change", e => showSection(e.target.value));
+$("grid").addEventListener("click", e => {
+  const th = e.target.closest("th"); if (!th) return;
+  if (sortKey === th.dataset.key) sortDir = -sortDir; else { sortKey = th.dataset.key; sortDir = 1; }
+  savePrefs();
+  render();
+});
+
+// ---------- drag a header to move its column ----------
+const thead = $("grid").querySelector("thead");
+function clearDropMarks() { thead.querySelectorAll("th").forEach(t => t.classList.remove("drop-left", "drop-right")); }
+thead.addEventListener("dragstart", e => {
+  const th = e.target.closest("th"); if (!th) return;
+  dragKey = th.dataset.key;
+  th.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", dragKey);
+});
+thead.addEventListener("dragover", e => {
+  const th = e.target.closest("th");
+  if (!th || !dragKey) return;                       // a file being dragged: let the page handle it
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  clearDropMarks();
+  if (th.dataset.key === dragKey) return;
+  const r = th.getBoundingClientRect();
+  th.classList.add(e.clientX < r.left + r.width / 2 ? "drop-left" : "drop-right");
+});
+thead.addEventListener("dragleave", e => { if (!thead.contains(e.relatedTarget)) clearDropMarks(); });
+thead.addEventListener("drop", e => {
+  const th = e.target.closest("th");
+  if (!th || !dragKey) return;
+  e.preventDefault(); e.stopPropagation();
+  const target = th.dataset.key;
+  if (target !== dragKey) {
+    const r = th.getBoundingClientRect();
+    const after = e.clientX >= r.left + r.width / 2;
+    const moving = cols.find(c => c.key === dragKey);
+    cols = cols.filter(c => c.key !== dragKey);
+    let idx = cols.findIndex(c => c.key === target);
+    cols.splice(after ? idx + 1 : idx, 0, moving);
+    savePrefs();
+    renderColumnChecks();
+    render();
+  }
+  dragKey = null;
+});
+thead.addEventListener("dragend", () => {
+  dragKey = null;
+  clearDropMarks();
+  thead.querySelectorAll("th.dragging").forEach(t => t.classList.remove("dragging"));
+});
+
+$("reset").addEventListener("click", () => {
+  try { if (prefKey) localStorage.removeItem(prefKey); } catch (e) {}
+  cols = defaultCols.slice(); hidden = new Set(); sortKey = null; sortDir = 1;
+  renderColumnChecks();
+  render();
+  setInfo("Layout reset to the file's original column order.");
+});
+$("cols").addEventListener("change", e => {
+  const k = e.target.dataset.key; if (!k) return;
+  if (e.target.checked) hidden.delete(k); else hidden.add(k);
+  savePrefs();
+  render();
+});
+// ---------- export just the ticker symbols ----------
+const TICKER_KEYS = ["symbol", "ticker"];
+function visibleRowsInOrder() {
+  const q = $("search").value.trim().toLowerCase();
+  let view = rows.filter(r => !q || cols.some(c => display(r, c).toLowerCase().includes(q)));
+  if (sortKey) {
+    const c = cols.find(x => x.key === sortKey);
+    view = view.slice().sort((a, b) => {
+      const x = sortValue(a, c), y = sortValue(b, c);
+      if (x === null && y === null) return 0;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      return (x < y ? -1 : x > y ? 1 : 0) * sortDir;
+    });
+  }
+  return view;
+}
+async function saveText(text, suggestedName, mime, ext) {
+  // Chrome/Edge: a real "Save as" dialog so you can pick the alpaca folder; others: normal download.
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({suggestedName,
+        types: [{description: ext === ".json" ? "JSON file" : "Text file", accept: {[mime]: [ext]}}]});
+      const w = await handle.createWritable(); await w.write(text); await w.close();
+      return handle.name;
+    } catch (e) {
+      if (e.name === "AbortError") return null;          // user cancelled
+    }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type: mime}));
+  a.download = suggestedName; a.click(); URL.revokeObjectURL(a.href);
+  return suggestedName + " (Downloads folder)";
+}
+$("tickExport").addEventListener("click", async () => {
+  const key = cols.map(c => c.key).find(k => TICKER_KEYS.includes(k));
+  if (!key) return;
+  const tickers = [...new Set(visibleRowsInOrder().map(r => r[key]).filter(t => typeof t === "string" && t.trim())
+                                                 .map(t => t.trim().toUpperCase()))];
+  if (!tickers.length) { setInfo("No tickers to export in the rows shown.", true); return; }
+  const now = new Date(), pad = n => String(n).padStart(2, "0");
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;   // local date
+  const asJson = $("tickFormat").value === "json";
+  const text = asJson ? JSON.stringify(tickers) + "\n" : tickers.join(",") + "\n";
+  // tick_ prefix: the Stock Check page's "Load from file" dropdown lists tick_*.json files
+  const name = asJson ? `tick_export_${stamp}.json` : `tickers_${stamp}.txt`;
+  const saved = await saveText(text, name, asJson ? "application/json" : "text/plain", asJson ? ".json" : ".txt");
+  if (saved) setInfo(`Exported ${tickers.length} tickers (in the current order and filter) to ${saved}`);
+  try { localStorage.setItem("jsonviewer:tickFormat", $("tickFormat").value); } catch (e) {}
+});
+try { const f = localStorage.getItem("jsonviewer:tickFormat"); if (f === "json" || f === "txt") $("tickFormat").value = f; } catch (e) {}
+
+$("csv").addEventListener("click", () => {
+  const vc = visibleCols();
+  const q = $("search").value.trim().toLowerCase();
+  const view = rows.filter(r => !q || cols.some(c => display(r, c).toLowerCase().includes(q)));
+  const cell = s => /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  const lines = [vc.map(c => cell(c.key)).join(","), ...view.map(r => vc.map(c => cell(display(r, c))).join(","))];
+  const blob = new Blob([lines.join("\r\n")], {type: "text/csv"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "table_export.csv"; a.click(); URL.revokeObjectURL(a.href);
+});
+render();
+autoLoad();
+// ---------- click a ticker to open it in thinkorswim ----------
+(function () {
+  const api = (location.protocol === "file:" ? "http://127.0.0.1:8765" : "") + "/api/tos?symbol=";
+  const toast = document.createElement("div");
+  toast.id = "tosToast";
+  toast.style.cssText = "position:fixed;right:18px;bottom:18px;max-width:420px;padding:9px 14px;border-radius:7px;font:13px 'Segoe UI',sans-serif;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:9999;display:none";
+  document.body.appendChild(toast);
+  let hide;
+  function show(msg, ok) {
+    toast.textContent = msg; toast.style.background = ok ? "#1f3a5f" : "#b42318"; toast.style.display = "block";
+    clearTimeout(hide); hide = setTimeout(() => toast.style.display = "none", ok ? 2500 : 6000);
+  }
+  document.addEventListener("click", async e => {
+    const el = e.target.closest(".toslink"); if (!el) return;
+    e.preventDefault(); e.stopPropagation();
+    const sym = el.dataset.sym; if (!sym) return;
+    show("Opening " + sym + " in thinkorswim...", true);
+    try {
+      const res = await fetch(api + encodeURIComponent(sym));
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "server error " + res.status);
+      show(sym + " sent to thinkorswim", true);
+    } catch (err) {
+      show("Could not open " + sym + " in thinkorswim: " + (err.message === "Failed to fetch" ? "ma_web.py isn't running" : err.message), false);
+    }
+  }, true);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+What is the best way to automatically run ma_web.py to make it constantly persistent. 
+With javascript I use PM2 to keep those apps running in the background.
+Is there someting similar for python?
+
+Choosing the PM2 setup for the Python web app.
+
+Yes. PM2 itself runs Python scripts fine, so since you already use it, that's the easiest option:
+
+powershell
+cd F:\claude\alpaca
+pm2 start ma_web.py --name stockweb --interpreter python -- --no-browser
+pm2 save
+--no-browser: stops it from opening a browser tab every time PM2 restarts it.
+API keys: PM2 passes its own environment to the script. If you set the keys with setx, run pm2 kill once and then start it again so the PM2 daemon picks them up. Otherwise the scans and price checks will fail. Run pm2 logs stockweb: if you see the "APCA_API_KEY_ID ... not set" warning, the keys didn't come through.
+Start at boot: pm2 startup doesn't work on Windows. Use npm i -g pm2-windows-startup and then pm2-startup install, or the pm2-installer project, which runs PM2 as a Windows service. Remember pm2 save after changes.
+After code edits: run pm2 restart stockweb. You can add --watch to restart automatically, but don't: the scans write JSON files into that folder, so it would restart constantly.
+
+Other options on Windows:
+
+Option	Good for	Notes
+PM2	You already know it	Logs, restart on crash, pm2 ls status
+NSSM (Non-Sucking Service Manager)	A true Windows service that starts before you log in	nssm install StockWeb, then point it at python.exe, with arguments F:\claude\alpaca\ma_web.py --no-browser and the startup folder F:\claude\alpaca. Put your keys on its Environment tab, because services don't see your user variables.
+Task Scheduler	Built in, nothing to install	Trigger "At log on", action pythonw.exe with the script plus --no-browser. pythonw runs it with no console window. Set "If the task fails, restart every 1 minute". Your user environment variables are available.
+
+Python-only tools like supervisor and circus are mostly for Linux. On Windows, PM2 or NSSM are the usual choices.
+
+I'd use PM2 with pm2-windows-startup, since you already know its commands. ma_web.py only listens on 127.0.0.1, so leaving it running permanently isn't a security risk; nobody else on your network can reach it.

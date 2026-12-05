@@ -1,0 +1,13 @@
+News Scanner info
+
+
+python newsscanner.py NVDA                        # last 3 days, up to 10 stories
+python newsscanner.py NVDA AAPL TSLA --days 7 --limit 20
+python newsscanner.py --file bo_2026-11-30_10-50_scan.json   # tickers from a scan or tick_ file
+python newsscanner.py NVDA AAPL --summary         # one row per ticker (overall mood)
+python newsscanner.py NVDA --only bullish         # or bearish / neutral
+python newsscanner.py NVDA --min-score 7          # clearly bullish stories only
+python newsscanner.py NVDA --relevant             # skip "12 stocks moving" round-ups
+python newsscanner.py NVDA AAPL -o news           # saves news.json and news_summary.json
+python newsscanner.py NVDA AAPL --html news.html  # also writes a web page to view the results
+python newsscanner.py NVDA --ai                   # Claude writes the summaries and scores
