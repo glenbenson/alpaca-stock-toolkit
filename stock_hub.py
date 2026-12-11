@@ -7,7 +7,7 @@ stock_hub.py - one local web app (tabs) for all the stock tools in this folder.
     python stock_hub.py --host 0.0.0.0  # also reachable from other computers on your home network
 
 Tabs: Account, Breakout scanner (+ results, performance, history), Insider trades,
-Stock check (MA / RSI), Ticker lookup, IPO calendar, Watchlists, JSON viewer.
+Stock check (MA / RSI), Ticker lookup, IPO calendar, Watchlists, Replay (Bot Trader back tester), JSON viewer.
 
 Read-only: it never places, changes or cancels orders. Only reachable from this computer.
 Needs APCA_API_KEY_ID / APCA_API_SECRET_KEY (and SEC_USER_AGENT for insider data) in the
@@ -49,12 +49,333 @@ def json_path(name):
     if not m or m.group(2).startswith("."):
         return None
     return os.path.join(HERE, m.group(1), m.group(2)) if m.group(1) else os.path.join(HERE, m.group(2))
+
+# ---- buy / sell formulas for the Ticker Lookup chart: formulas/buy_<name>.fml, formulas/sell_<name>.fml ----
+# Formulas now live in Bot Trader (bot_trader/formulas/trade); falls back to the old folder if it is missing.
+FML_DIR = os.path.join(HERE, "bot_trader", "formulas", "trade")
+if not os.path.isdir(FML_DIR):
+    FML_DIR = os.path.join(HERE, "formulas")
+FML_FILE = re.compile(r"^(buy|sell)_[a-z0-9_-]{1,60}\.fml$")
+
+# ---- Market Replay (Bot Trader's back tester) for the Replay tab. Simulated broker + its own database: no orders ----
+SCAN_DIR = os.path.join(HERE, "scanner", "results")
+REPLAY_DIR = os.path.join(HERE, "bot_trader", "data", "replays")
+SCAN_FILE = re.compile(r"^[\w\-. ()+]+_scan\.json$")
+REPLAY_FILE = re.compile(r"^replay_[\w\-]+\.json$")
+
+
+def replay_options():
+    fmls = {"buy": [], "sell": []}
+    if os.path.isdir(FML_DIR):
+        for fn in sorted(os.listdir(FML_DIR)):
+            if FML_FILE.match(fn):
+                try:
+                    with open(os.path.join(FML_DIR, fn), encoding="utf-8") as f:
+                        name = json.load(f).get("name") or fn
+                except Exception:
+                    name = fn
+                fmls[fn.split("_", 1)[0]].append({"file": fn, "name": name})
+    def newest(folder, rx):
+        if not os.path.isdir(folder):
+            return []
+        fs = [fn for fn in os.listdir(folder) if rx.match(fn)]
+        fs.sort(key=lambda fn: os.path.getmtime(os.path.join(folder, fn)), reverse=True)
+        return fs[:200]
+    reports = []
+    for fn in newest(REPLAY_DIR, REPLAY_FILE):
+        try:
+            with open(os.path.join(REPLAY_DIR, fn), encoding="utf-8") as f:
+                r = json.load(f)
+            info, accts = r.get("replay", {}), r.get("accounts") or [{}]
+            reports.append({"file": fn, "start": info.get("start"), "end": info.get("end"), "buy": info.get("buy_formula"),
+                            "sell": info.get("sell_formula"), "symbols": len(info.get("symbols") or []),
+                            "return_pct": accts[0].get("return_pct"), "run_at": info.get("run_at")})
+        except Exception:
+            reports.append({"file": fn})
+    scans = ["breakouts/" + f for f in newest(os.path.join(HERE, "breakouts"), re.compile(r"^bo_[\w\-]+_scan\.json$"))] + \
+        ["scanner/" + f for f in newest(SCAN_DIR, SCAN_FILE)]
+    return {"buy": fmls["buy"], "sell": fmls["sell"], "scans": scans, "reports": reports}
+
+
+def replay_report(fn):
+    if not REPLAY_FILE.match(fn or ""):
+        raise Bad("Not a replay report file")
+    with open(os.path.join(REPLAY_DIR, fn), encoding="utf-8") as f:
+        return json.load(f)
+
+
+# ---- Scanner v2 (studies of formulas, in Bot Trader). Settings live on the server in bot_trader/config. ----
+BT_DIR = os.path.join(HERE, "bot_trader")
+SCAN2_SCRIPT = os.path.join("bot_trader", "scripts", "scan_run.py")
+BO_FILE = re.compile(r"^(?:breakouts/)?(bo_[\w\-]+_scan\.json)$")
+
+
+def bt_scan():
+    if BT_DIR not in sys.path:
+        sys.path.insert(0, BT_DIR)
+    import bottrader.scan as S
+    return S
+
+
+def scan2_state():
+    S = bt_scan()
+    try:
+        with open(S.STATUS_FILE, encoding="utf-8") as f:
+            status = json.load(f)
+    except (OSError, ValueError):
+        status = {}
+    return {"profile": S.load_profile(), "studies": S.list_studies(), "formulas": S.list_formulas(), "status": status,
+            "defaults": S.DEFAULT_PROFILE}
+
+
+def bt_watchlist():
+    """Bot Trader's watch list: each stock with the buy / sell formula the Watcher uses for it, and its fit."""
+    bt_scan()
+    from bottrader import db as bdb, settings as bset
+    c = bdb.connect()                      # its own connection, closed after (this server runs a thread per request)
+    try:
+        with c.cursor() as cur:
+            cur.execute("""SELECT w.symbol, w.source, w.grade, w.added_at, w.expires_at, w.fit_source,
+                    bv.file AS buy_file, bv.name AS buy_name, sv.file AS sell_file, sv.name AS sell_name,
+                    f.status AS fit_status, f.return_pct, f.trades, f.win_rate, f.vs_buy_hold_pct,
+                    f.range_from, f.data_through, f.fitted_at, f.note AS fit_note
+                FROM watchlist w
+                LEFT JOIN formula_versions bv ON bv.id = w.buy_version_id
+                LEFT JOIN formula_versions sv ON sv.id = w.sell_version_id
+                LEFT JOIN formula_fits f ON f.id = w.fit_id
+                WHERE w.status = 'active' ORDER BY w.grade DESC, w.added_at""")
+            rows = cur.fetchall()
+            cur.execute("SELECT side, file, name FROM formula_versions WHERE is_active=1")
+            act = {r["side"]: r for r in cur.fetchall()}
+    finally:
+        c.close()
+    for r in rows:
+        for side in ("buy", "sell"):
+            if not r[side + "_file"] and act.get(side):
+                r[side + "_file"], r[side + "_name"], r[side + "_from_active"] = act[side]["file"], act[side]["name"], True
+        for k in ("added_at", "expires_at", "fitted_at"):
+            if r.get(k):
+                r[k] = r[k].isoformat() + "Z"
+        for k in ("grade", "return_pct", "win_rate", "vs_buy_hold_pct"):
+            if r.get(k) is not None:
+                r[k] = float(r[k])
+    return {"rows": rows, "active": {s: (act.get(s) or {}).get("name") for s in ("buy", "sell")},
+            "settings": {k: bset.get("fit." + k) for k in ("mode", "test_bars", "refit_days", "min_return")},
+            "max": bset.get("watcher.max_list_size")}
+
+
+def bt_set_ma(b):
+    """Copies the chart's trend lines to Bot Trader's watcher.ma (the Watcher and the fitter read it within seconds)."""
+    ma = b.get("ma")
+    if not isinstance(ma, list) or not 1 <= len(ma) <= 2:
+        raise Bad("ma must be a list of one or two lines")
+    out = []
+    for m in ma:
+        t, n = str((m or {}).get("t", "")).upper(), (m or {}).get("n")
+        if t not in ("SMA", "EMA") or not isinstance(n, (int, float)) or int(n) != n or not 2 <= n <= 500:
+            raise Bad("each line needs t = SMA or EMA and n = 2 to 500")
+        out.append({"t": t, "n": int(n)})
+    bt_scan()
+    from bottrader import db as bdb
+    c = bdb.connect()
+    try:
+        with c.cursor() as cur:
+            cur.execute("INSERT INTO settings (`key`, value, updated_by) VALUES ('watcher.ma', %s, NULL) "
+                        "ON DUPLICATE KEY UPDATE value=VALUES(value), updated_by=NULL", (json.dumps(out),))
+    finally:
+        c.close()
+    return {"watcher.ma": out}
+
+
+def bt_accounts_admin():
+    bt_scan()
+    from bottrader import accounts_admin as A
+    return A
+
+
+def bt_accounts_post(b, local):
+    """Trader > Accounts page actions. Typed keys are only accepted from this PC (not over the home network)."""
+    A = bt_accounts_admin()
+    act, aid = str(b.get("action") or ""), b.get("id")
+    typed = bool(b.get("key") or b.get("secret"))
+    if typed and not local:
+        raise Bad("For safety, Alpaca keys can only be typed in on the PC that runs Stock Hub (http://127.0.0.1:8770).")
+    try:
+        if act == "add":
+            r = A.add(b)
+        elif act == "test":
+            r = A.test(aid)
+        elif act in ("enable", "disable"):
+            r = A.set_enabled(aid, act == "enable")
+        elif act == "update":
+            r = A.update(aid, {k: v for k, v in b.items() if k not in ("action", "id")})
+        elif act == "keys":
+            r = A.replace_keys(aid, b)
+        elif act == "remove":
+            r = A.remove(aid)
+        elif act == "user_add":
+            r = A.add_user(b)
+        elif act == "user_update":
+            r = A.update_user(aid, {k: v for k, v in b.items() if k not in ("action", "id")})
+        elif act == "user_remove":
+            r = A.remove_user(aid)
+        else:
+            raise Bad("unknown action")
+    except A.AdminError as e:
+        raise Bad(str(e))
+    return {"result": r, "state": A.state()}
+
+
+def bt_actual(sym):
+    """What Bot Trader really did for one stock: the Watcher's signals, the Trader's orders and positions (read-only)."""
+    bt_scan()
+    from bottrader import db as bdb
+    c = bdb.connect()
+    try:
+        with c.cursor() as cur:
+            cur.execute("""SELECT s.id, s.side, s.price, s.bar_time, s.status, s.created_at, s.position_id, v.name AS formula
+                FROM signals s LEFT JOIN formula_versions v ON v.id = s.formula_version_id
+                WHERE s.symbol = %s AND s.is_replay = 0 ORDER BY s.created_at""", (sym,))
+            sig = cur.fetchall()
+            cur.execute("""SELECT id, qty, entry_price, entry_time, exit_price, exit_time, exit_reason, realized_pl, status
+                FROM positions WHERE symbol = %s ORDER BY entry_time""", (sym,))
+            pos = cur.fetchall()
+            cur.execute("""SELECT id, signal_id, position_id, side, purpose, order_type, qty, limit_price, status, filled_qty, filled_avg_price,
+                    submitted_at, filled_at, canceled_at, created_at, error FROM orders WHERE symbol = %s ORDER BY id""", (sym,))
+            orders = cur.fetchall()
+    finally:
+        c.close()
+    def fix(rows):
+        for r in rows:
+            for k, v in list(r.items()):
+                if hasattr(v, "isoformat"):
+                    r[k] = v.isoformat() + ("Z" if getattr(v, "tzinfo", None) is None else "")   # the database keeps UTC
+                elif v is not None and type(v).__name__ == "Decimal":
+                    r[k] = float(v)
+        return rows
+    return {"symbol": sym, "signals": fix(sig), "positions": fix(pos), "orders": fix(orders)}
+
+
+def scan2_save_profile(b):
+    S = bt_scan()
+    p = b.get("profile")
+    if not isinstance(p, dict):
+        raise Bad("profile missing")
+    u = p.get("universe") or {}
+    p["universe"] = {"min_price": num(u, "min_price", 0, 100000) or 0, "max_price": num(u, "max_price", 0, 100000) or 0,
+                     "min_dollar_volume": num(u, "min_dollar_volume", 0, 1e12) or 0, "include_etfs": bool(u.get("include_etfs")),
+                     "symbols": tickers(u, "symbols", limit=2000)}
+    known = {x["file"] for x in S.list_studies()}
+    p["studies"] = [x for x in (p.get("studies") or []) if x in known]
+    for k, lo, hi in (("max_results", 1, 1000), ("late_top", 0, 500)):
+        v = num(p, k, lo, hi, True)
+        if v is not None:
+            p[k] = v
+    p["sec_user_agent"] = str(p.get("sec_user_agent") or "")[:200]
+    return S.save_profile(p)
+
+
+def scan2_save_study(b):
+    S = bt_scan()
+    try:
+        return S.save_study(str(b.get("file") or ""), b.get("study") or {})
+    except (ValueError, OSError) as e:
+        raise Bad(str(e))
+
+
+def fml_slug(name):
+    s = re.sub(r"[^a-z0-9_-]+", "_", str(name or "").strip().lower()).strip("_-")
+    return s[:60]
+
+
+def scan_time(fn):
+    """bo_2026-12-04_16-37_scan.json -> '2026-12-04T16:37:00-07:00' (the file names use this PC's local time)."""
+    m = re.search(r"bo_(\d{4})-(\d{2})-(\d{2})(?:_(\d{2})-(\d{2}))?", os.path.basename(fn))
+    if not m:
+        return None
+    y, mo, d, hh, mm = m.groups()
+    try:
+        t = datetime(int(y), int(mo), int(d), int(hh or 0), int(mm or 0)).astimezone()     # attach the local UTC offset
+    except ValueError:
+        return None
+    return t.isoformat(timespec="minutes") if hh else t.date().isoformat()
+
+
+def list_formulas():
+    items, errors = [], []
+    os.makedirs(FML_DIR, exist_ok=True)
+    for fn in sorted(os.listdir(FML_DIR)):
+        if not FML_FILE.match(fn):
+            continue
+        path = os.path.join(FML_DIR, fn)
+        try:
+            with open(path, encoding="utf-8") as f:
+                d = json.load(f)
+            code = d.get("code") or ""
+            items.append({"file": fn, "side": fn.split("_", 1)[0], "name": str(d.get("name") or fn[:-4]),
+                          "description": str(d.get("description") or ""), "params": d.get("params") or [],
+                          "values": d.get("values") or {}, "code": code if isinstance(code, list) else str(code).split("\n"),
+                          "modified": datetime.fromtimestamp(os.path.getmtime(path)).strftime("%Y-%m-%d %H:%M")})
+        except Exception as e:
+            errors.append({"file": fn, "error": f"{e.__class__.__name__}: {e}"})
+    return {"folder": FML_DIR, "items": items, "errors": errors}
+
+
+def save_formula(b):
+    side = b.get("side")
+    if side not in ("buy", "sell"):
+        raise Bad("side must be buy or sell")
+    name = str(b.get("name") or "").strip()
+    slug = fml_slug(name)
+    if not slug:
+        raise Bad("Give the formula a name (letters, numbers, spaces, - or _).")
+    code = b.get("code")
+    if isinstance(code, str):
+        code = code.split("\n")
+    if not isinstance(code, list) or not all(isinstance(x, str) for x in code) or not "".join(code).strip():
+        raise Bad("the formula has no code")
+    params = b.get("params") or []
+    values = b.get("values") or {}
+    if not isinstance(params, list) or not isinstance(values, dict):
+        raise Bad("bad settings")
+    doc = {"name": name[:80], "side": side, "description": str(b.get("description") or "")[:2000],
+           "params": params, "values": values, "code": code}
+    text = json.dumps(doc, indent=2)
+    if len(text) > 200_000:
+        raise Bad("formula is too large")
+    fn = f"{side}_{slug}.fml"
+    path = os.path.join(FML_DIR, fn)
+    os.makedirs(FML_DIR, exist_ok=True)
+    if os.path.exists(path) and not b.get("overwrite"):
+        raise Bad(f"{fn} already exists: pick another name")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text + "\n")
+    return {"saved": fn}
+
+
+def delete_formula(b):
+    fn = str(b.get("file") or "")
+    if not FML_FILE.match(fn):
+        raise Bad("not a formula file")
+    path = os.path.join(FML_DIR, fn)
+    if not os.path.exists(path):
+        raise Bad(f"{fn} is not there any more")
+    dest = os.path.join(FML_DIR, "deleted")
+    os.makedirs(dest, exist_ok=True)
+    os.replace(path, os.path.join(dest, f"{fn[:-4]}_{datetime.now():%Y%m%d_%H%M%S}.fml"))    # kept, not erased
+    return {"deleted": fn}
+
+
 TRADING = "https://paper-api.alpaca.markets/v2"
 DATA = "https://data.alpaca.markets/v2/stocks"
 SCRIPTS = {"breakout": "breakout_scan.py", "insider_scan": "insider_scan.py", "insider_lookup": "insider_lookup.py",
            "ma": "ma_check.py", "rsi": "rsi_check.py", "ipo": "ipolist.py", "tracker": "scan_tracker.py",
            "account": "account_overview.py", "news": "newsscanner.py",
-           "options": "options_chain.py"}
+           "options": "options_chain.py", "replay": os.path.join("bot_trader", "scripts", "replay_json.py"),
+           "scan2": SCAN2_SCRIPT, "scan2_manual": SCAN2_SCRIPT, "scan2_sendfile": SCAN2_SCRIPT, "post_test": SCAN2_SCRIPT,
+           "fit": os.path.join("bot_trader", "scripts", "fit_run.py"),
+           "fit_watch": os.path.join("bot_trader", "scripts", "fit_run.py"),
+           "signal_cal": os.path.join("bot_trader", "scripts", "signal_calendar.py")}
 OPTIONS_PAGE = os.path.join(HERE, "options.html")
 NEWS_PAGE = os.path.join(HERE, "newsscanner.html")
 JOBS = {}
@@ -244,6 +565,83 @@ def build_command(tool, p):
         f = choice(p, "feed", ["indicative", "opra"])
         if f: cmd += ["--feed", f]
         timeout = 1800
+    elif tool == "fit":
+        syms = tickers(p, "symbol", required=True, limit=1)
+        cmd += [syms[0], "--hub"] + (["--refit"] if p.get("refit") else [])
+        try:
+            tb = int(p.get("test_bars") or 0)
+        except (TypeError, ValueError):
+            tb = 0
+        if tb in (63, 126, 252, 504):
+            cmd += ["--test-bars", str(tb)]
+        if p.get("mode") in ("test_buys", "deep"):
+            cmd += ["--mode", p["mode"]]
+        timeout = 1800
+    elif tool == "signal_cal":
+        try:
+            wk = max(1, min(104, int(p.get("weeks") or 8)))
+        except (TypeError, ValueError):
+            wk = 8
+        cmd += ["--weeks", str(wk), "--hub"]
+        timeout = 1800
+    elif tool == "fit_watch":
+        cmd += ["--watchlist", "--hub"] + (["--refit"] if p.get("refit") else [])
+        timeout = 3 * 3600
+    elif tool == "scan2":
+        cmd += ["--hub"] + (["--send"] if p.get("send") else ["--no-send"])
+        timeout = 3 * 3600
+    elif tool == "scan2_manual":
+        syms = tickers(p, required=True, limit=50)
+        cmd += ["--hub", "--manual", *syms]
+        note = str(p.get("note") or "").strip()[:300]
+        if note: cmd += ["--note", note]
+        if p.get("only_if_pass"): cmd.append("--only-if-pass")
+        timeout = 900
+    elif tool == "post_test":                    # dry run of the post-scan checks on a saved scan: sends nothing
+        m = BO_FILE.match(str(p.get("file") or ""))
+        if not m or not os.path.isfile(os.path.join(HERE, "breakouts", m.group(1))):
+            raise Bad("Pick a scan file first.")
+        cmd += ["--hub", "--post-test", m.group(1)] + (["--post-all"] if p.get("all") else [])
+        timeout = 1800
+    elif tool == "scan2_sendfile":
+        m = BO_FILE.match(str(p.get("file") or ""))
+        if not m or not os.path.isfile(os.path.join(HERE, "breakouts", m.group(1))):
+            raise Bad("Pick a scan file first.")
+        cmd += ["--hub", "--send-file", m.group(1)]
+        timeout = 300
+    elif tool == "replay":
+        days = []
+        for k in ("start", "end"):
+            v = str(p.get(k) or "")
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+                raise Bad(f"Pick a {k} date.")
+            days.append(v)
+        if days[0] > days[1]:
+            raise Bad("The start date is after the end date.")
+        cmd += ["--start", days[0], "--end", days[1]]
+        scan = p.get("scan") or ""
+        if scan:
+            folder, _, fn = scan.partition("/")
+            if not fn:
+                folder, fn = "scanner", scan                     # older pages sent just the file name
+            base = {"breakouts": os.path.join(HERE, "breakouts"), "scanner": SCAN_DIR}.get(folder)
+            if not base or not SCAN_FILE.match(fn) or not os.path.isfile(os.path.join(base, fn)):
+                raise Bad("That scan file wasn't found.")
+            cmd += ["--scan", os.path.join(base, fn), "--top", str(num(p, "top", 1, 200, True) or 20)]
+        else:
+            syms = tickers(p, limit=100)
+            if syms: cmd += ["--symbols", ",".join(syms)]
+        for side in ("buy", "sell"):
+            f = p.get(side) or ""
+            if f:
+                if not FML_FILE.match(f) or not f.startswith(side + "_") or not os.path.isfile(os.path.join(FML_DIR, f)):
+                    raise Bad(f"Unknown {side} formula: {f}")
+                cmd += ["--" + side, f]
+        for k, lo, hi in (("cash", 1, 10**7), ("slippage", 0, 20)):
+            v = num(p, k, lo, hi)
+            if v is not None: cmd += ["--" + k, str(v)]
+        if p.get("fitted"): cmd.append("--fitted")
+        timeout = 3600
     elif tool == "account":
         cmd += ["--json", "--days", str(num(p, "days", 1, 3650, True) or 30)]
         timeout = 120
@@ -341,6 +739,8 @@ def start_job(tool, params):
     cmd, timeout = build_command(tool, params)
     job = Job(tool, cmd, timeout)
     with JOBS_LOCK:
+        if tool == "replay" and any(j.tool == "replay" and j.status == "running" for j in JOBS.values()):
+            raise Bad("A replay is already running. Wait for it to finish (they share one database).")
         for k in [k for k, j in JOBS.items() if j.finished and time.time() - j.finished > 3600]:
             del JOBS[k]
         JOBS[job.id] = job
@@ -411,6 +811,13 @@ def lookup(sym):
         out["price"], out["price_time"] = tr.get("p"), tr.get("t")
     except Exception:
         pass
+    # today's daily bar stops 20 minutes ago (SIP limit): bring its close up to the latest trade
+    try:
+        lp = out.get("price")
+        if lp and bars and out.get("price_time") and bars[-1]["t"][:10] == str(out["price_time"])[:10]:
+            bars[-1] = dict(bars[-1], c=lp, h=max(bars[-1]["h"], lp), l=min(bars[-1]["l"], lp))
+    except Exception:
+        pass
     closes = [b["c"] for b in bars]
     if closes:
         out["price"] = out.get("price") or closes[-1]
@@ -441,7 +848,7 @@ def lookup(sym):
             with open(json_path(fn), encoding="utf-8") as f:
                 for row in json.load(f):
                     if isinstance(row, dict) and str(row.get("symbol", "")).upper() == sym:
-                        hits.append({"file": fn, "scanner": row.get("scanner"), "grade": row.get("grade"),
+                        hits.append({"file": fn, "scan_time": scan_time(fn), "scanner": row.get("scanner"), "grade": row.get("grade"),
                                      "score": row.get("score"), "price": row.get("price"), "as_of": row.get("as_of"),
                                      "summary": row.get("summary")})
         except (OSError, ValueError):
@@ -458,6 +865,60 @@ def et_offset(day):
     return -4 if dst_start.date() <= day < dst_end.date() else -5
 
 
+_VPROF = {}          # (symbol, ET date) -> {past day: [(minutes after the open when a 5-minute bar ends, volume)]}
+
+
+def vol_same(sym):
+    """While the market is open: each of the last 30 days' volume up to the same time of day as now, and today's
+    volume so far, all from the real-time IEX feed - exactly what Bot Trader's Watcher compares (d.volAt), so the
+    chart can decide today's bar the way the Watcher does. Market closed: {"open": false}."""
+    h = alpaca_headers()
+    if not h:
+        raise Bad("Alpaca keys are not set")
+    if not requests.get(f"{TRADING}/clock", headers=h, timeout=10).json().get("is_open"):
+        return {"open": False}
+    now = datetime.now(timezone.utc)
+    et_now = now + timedelta(hours=et_offset(now.date()))
+    today = et_now.date().isoformat()
+    mins = max(0, min(390, et_now.hour * 60 + et_now.minute - 570))
+    key = (sym, today)
+    if key not in _VPROF:
+        for k in [k for k in _VPROF if k[1] != today]:
+            _VPROF.pop(k, None)
+        start = now - timedelta(days=52)
+        end = datetime.strptime(today, "%Y-%m-%d").replace(tzinfo=timezone.utc) - timedelta(hours=et_offset(et_now.date()))  # today 00:00 ET
+        bars, token = [], None
+        while True:
+            p = {"timeframe": "5Min", "start": start.strftime("%Y-%m-%dT%H:%M:%SZ"), "end": end.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                 "limit": 10000, "feed": "iex", "adjustment": "split"}
+            if token:
+                p["page_token"] = token
+            r = requests.get(f"{DATA}/{sym}/bars", headers=h, params=p, timeout=20)
+            r.raise_for_status()
+            j = r.json(); bars += j.get("bars") or []; token = j.get("next_page_token")
+            if not token:
+                break
+        prof = {}
+        for b in bars:
+            t = datetime.fromisoformat(b["t"].replace("Z", "+00:00"))
+            te = t + timedelta(hours=et_offset(t.date()))
+            m = te.hour * 60 + te.minute - 570 + 5
+            if 0 < m <= 390:
+                prof.setdefault(te.date().isoformat(), []).append((m, float(b.get("v") or 0)))
+        _VPROF[key] = dict(sorted(prof.items())[-30:])
+    vs = {d: sum(v for m, v in rows if m <= mins) for d, rows in _VPROF[key].items()}
+    try:                                                 # today so far: the IEX daily bar, as the Watcher's forming bar
+        snap = requests.get(f"{DATA}/{sym}/snapshot", headers=h, params={"feed": "iex"}, timeout=10).json()
+        db = (snap or {}).get("dailyBar") or {}
+        if db.get("t"):
+            t = datetime.fromisoformat(db["t"].replace("Z", "+00:00"))
+            if (t + timedelta(hours=et_offset(t.date()))).date().isoformat() == today:
+                vs[today] = float(db.get("v") or 0)
+    except Exception:
+        pass
+    return {"open": True, "today": today, "live_minutes": mins, "vol_same": vs}
+
+
 def intraday(sym, rng, warmup=0):
     """Regular-hours intraday bars for the last 1 or 5 trading days, with VWAP per day.
     warmup = extra earlier bars to include so long trend lines can start at the first bar."""
@@ -469,7 +930,8 @@ def intraday(sym, rng, warmup=0):
     extra = min(25, -(-int(warmup) // per_session)) if warmup else 0        # earlier sessions needed for warm-up
     today = datetime.now(timezone.utc).date()
     cal = requests.get(f"{TRADING}/calendar", headers=h, timeout=15,
-                       params={"start": (today - timedelta(days=14 + int(extra * 1.6))).isoformat(), "end": today.isoformat()}).json()
+                       params={"start": (today - timedelta(days=10 + int((ndays + extra) * 1.6))).isoformat(),   # enough calendar days
+                               "end": today.isoformat()}).json()                                        # for every session + warm-up
     now = datetime.now(timezone.utc)
     sessions = []
     for c in cal:
@@ -501,6 +963,22 @@ def intraday(sym, rng, warmup=0):
         token = j.get("next_page_token")
         if not token:
             break
+    # The free plan blocks the full-market (SIP) feed for the last 15 minutes, so the bars above stop
+    # 16 minutes ago. Fill that gap from the real-time IEX feed (one exchange: its volume is smaller).
+    iex_tail = 0
+    if feed == "sip" and end < min(sessions[-1][2], now):
+        try:
+            p = {"timeframe": tf, "start": end.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                 "end": min(sessions[-1][2], now).strftime("%Y-%m-%dT%H:%M:%SZ"), "limit": 10000, "feed": "iex",
+                 "adjustment": "all"}
+            r = requests.get(f"{DATA}/{sym}/bars", headers=h, params=p, timeout=20)
+            if r.ok:
+                last_t = bars[-1]["t"] if bars else ""
+                tail = [x for x in (r.json().get("bars") or []) if x["t"] > last_t]
+                bars += tail
+                iex_tail = len(tail)
+        except Exception:
+            pass
     out, day_of = [], {}
     for b in bars:
         t = datetime.fromisoformat(b["t"].replace("Z", "+00:00"))
@@ -533,7 +1011,7 @@ def intraday(sym, rng, warmup=0):
     names = {w[0] for w in window}
     start_i = next((k for k, b in enumerate(out) if b["day"] in names), len(out))
     return clean({"symbol": sym, "range": rng, "timeframe": tf, "feed": feed, "sessions": [w[0] for w in window],
-                  "window_start": start_i,
+                  "window_start": start_i, "iex_tail": iex_tail, "fetched_at": now.isoformat(),
                   "prev_close": prev_close, "bars": out,
                   "note": None if start_i < len(out) else "No intraday bars yet for this session"})
 
@@ -654,6 +1132,47 @@ class Handler(BaseHTTPRequestHandler):
                     job.status = "cancelled"
                     job.proc.kill()
                 return self.send(200, job.view())
+            if url.path == "/api/post/config":           # post-scan checks: on/off, order, stage, settings
+                bt_scan(); from bottrader.scan import postcheck
+                b = self.body()
+                return self.send(200, {"checks": postcheck.save_config(b.get("checks") or [])})
+            if url.path == "/api/post/save":             # a check file from the editor
+                bt_scan(); from bottrader.scan import postcheck
+                b = self.body(); f = b.get("check") or {}
+                fn = b.get("file") or None
+                if not str(f.get("name") or "").strip():
+                    raise Bad("Give the check a name.")
+                if not fn:
+                    import re as _re
+                    fn = "post_" + _re.sub(r"[^a-z0-9]+", "_", str(f["name"]).lower()).strip("_")[:40] + ".fml"
+                    if fn in postcheck.files():
+                        raise Bad(f"There is already a check saved as {fn}: pick another name.")
+                try:
+                    return self.send(200, {"file": postcheck.save_file(f, fn)})
+                except ValueError as e:
+                    raise Bad(str(e))
+            if url.path == "/api/scan2/profile":
+                return self.send(200, scan2_save_profile(self.body()))
+            if url.path == "/api/scan2/study":
+                return self.send(200, scan2_save_study(self.body()))
+            if url.path == "/api/formulas/save":
+                return self.send(200, save_formula(self.body()))
+            if url.path == "/api/bt/accounts":
+                try:
+                    return self.send(200, bt_accounts_post(self.body(), client_kind(self.client_address[0]) == "local"))
+                except Bad:
+                    raise
+                except Exception as e:
+                    raise Bad(f"Bot Trader accounts: {e} (is MySQL running?)")
+            if url.path == "/api/bt/set_ma":
+                try:
+                    return self.send(200, bt_set_ma(self.body()))
+                except Bad:
+                    raise
+                except Exception as e:
+                    raise Bad(f"Could not save to Bot Trader (is MySQL running?): {e}")
+            if url.path == "/api/formulas/delete":
+                return self.send(200, delete_formula(self.body()))
             if url.path == "/api/save":
                 b = self.body()
                 name = str(b.get("name") or "").strip()
@@ -688,8 +1207,58 @@ class Handler(BaseHTTPRequestHandler):
             if url.path in ("/news", "/newsscanner.html"):
                 with open(NEWS_PAGE, "rb") as f:
                     return self.send(200, f.read(), "text/html; charset=utf-8")
+            if url.path == "/api/post/state":
+                bt_scan(); from bottrader.scan import postcheck
+                return self.send(200, {"checks": postcheck.state()})
+            if url.path == "/api/volsame":
+                sym = (q.get("symbol") or "").strip().upper()
+                if not re.fullmatch(r"[A-Z][A-Z0-9.\-]{0,9}", sym):
+                    raise Bad("bad symbol")
+                return self.send(200, vol_same(sym))
+            if url.path == "/api/bt/accounts":
+                try:
+                    st = bt_accounts_admin().state()
+                except Exception as e:
+                    raise Bad(f"Could not read Bot Trader's accounts (is MySQL running?): {e}")
+                st["local"] = client_kind(self.client_address[0]) == "local"
+                return self.send(200, st)
+            if url.path == "/api/bt/actual":
+                sym = (q.get("symbol") or "").strip().upper()
+                if not re.fullmatch(r"[A-Z][A-Z0-9.\-]{0,9}", sym):
+                    raise Bad("bad symbol")
+                try:
+                    return self.send(200, bt_actual(sym))
+                except Exception as e:
+                    raise Bad(f"Could not read Bot Trader's records (is MySQL running?): {e}")
+            if url.path == "/api/bt/pair":
+                sym = (q.get("symbol") or "").strip().upper()
+                if not re.fullmatch(r"[A-Z][A-Z0-9.\-]{0,9}", sym):
+                    raise Bad("bad symbol")
+                try:
+                    row = next((r for r in bt_watchlist()["rows"] if r["symbol"] == sym), None)
+                except Exception as e:
+                    raise Bad(f"Bot Trader not reachable: {e}")
+                return self.send(200, dict(row, on_list=True) if row else {"on_list": False})
+            if url.path == "/api/bt/watchlist":
+                try:
+                    return self.send(200, bt_watchlist())
+                except Exception as e:
+                    raise Bad(f"Could not read Bot Trader's watch list (is MySQL running?): {e}")
+            if url.path == "/api/scan2/state":
+                return self.send(200, scan2_state())
+            if url.path == "/api/scan2/study":
+                try:
+                    return self.send(200, bt_scan().load_study(q.get("file") or ""))
+                except (ValueError, OSError) as e:
+                    raise Bad(str(e))
+            if url.path == "/api/replay/options":
+                return self.send(200, replay_options())
+            if url.path == "/api/replay/report":
+                return self.send(200, replay_report(q.get("file")))
             if url.path == "/api/status":
                 return self.send(200, market_status())
+            if url.path == "/api/formulas":
+                return self.send(200, list_formulas())
             m = re.fullmatch(r"/api/job/(\w+)", url.path)
             if m:
                 job = JOBS.get(m.group(1))

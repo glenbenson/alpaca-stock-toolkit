@@ -5,6 +5,14 @@ Trend lines
 when the 20 moves above the 50 = going up
 when the 20 moves below the 50 going down
 
+
+Good RSA video 
+https://www.youtube.com/watch?v=Cj2-u2XplpA
+
+Good begginner video
+https://www.youtube.com/watch?v=VkklgEBPiuA
+
+
 Both are moving averages: lines showing a stock's average price over the last N days, which smooth out the daily noise so you can see the trend. The difference is how they weigh the days.
 
 SMA (simple moving average): every day counts equally. A 50-day SMA is the sum of the last 50 closing prices divided by 50.
@@ -30,3 +38,15 @@ Shorter crossing above longer: for example the 50 crossing above the 200 is a bu
 Support: in strong uptrends, price often pulls back to the 21-day EMA or 50-day SMA and bounces.
 
 In Stock Hub, each of the 3 trend lines can be either type. A popular setup is 21 EMA (short-term), 50 SMA (medium) and 200 SMA (long-term).
+
+Buy Indicators
+The RSI reverses directions from down to heading up  (this usually seems to always happen before the MA line crosses) 
+The fast moving average line crosses the slow one upward.
+Volue increases
+
+Sell Indicators
+Run a trailing stop loss at n% (5% to 10%)
+If the stop loss triggers 
+ evaluate the MA crossover and the RSI and maybe volume to confirm 
+ If confimed SELL
+
