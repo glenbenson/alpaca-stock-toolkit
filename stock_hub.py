@@ -193,7 +193,13 @@ def bt_accounts_admin():
     return A
 
 
-def bt_accounts_post(b, local):
+def db_user(uid):
+    bt_scan()
+    from bottrader import db as _db
+    return _db.one("SELECT * FROM users WHERE id=%s", (uid,))
+
+
+def bt_accounts_post(b, local, admin=None):
     """Trader > Accounts page actions. Typed keys are only accepted from this PC (not over the home network)."""
     A = bt_accounts_admin()
     act, aid = str(b.get("action") or ""), b.get("id")
@@ -219,11 +225,39 @@ def bt_accounts_post(b, local):
             r = A.update_user(aid, {k: v for k, v in b.items() if k not in ("action", "id")})
         elif act == "user_remove":
             r = A.remove_user(aid)
+        elif act == "user_password":                 # a temporary password; the user picks their own at login
+            auth, _ = bt_auth()
+            try:
+                auth.set_temp_password(int(aid), str(b.get("password") or ""), by=(admin or {}).get("username"))
+            except auth.AuthError as e:
+                raise Bad(str(e))
+            r = {"id": aid}
         else:
             raise Bad("unknown action")
     except A.AdminError as e:
         raise Bad(str(e))
     return {"result": r, "state": A.state()}
+
+
+def bt_signals_new(after):
+    """The Watcher's live buy / sell signals newer than id `after` (only from the last 10 minutes, so a page
+    opened later doesn't sound off for old ones). after=0 just returns the newest id to start from."""
+    bt_scan()
+    from bottrader import db as bdb
+    c = bdb.connect()
+    try:
+        with c.cursor() as cur:
+            cur.execute("SELECT COALESCE(MAX(id), 0) AS n FROM signals")
+            last = int(cur.fetchone()["n"])
+            rows = []
+            if after:
+                cur.execute("""SELECT id, symbol, side, price, created_at FROM signals WHERE id > %s AND is_replay = 0
+                    AND created_at >= UTC_TIMESTAMP() - INTERVAL 10 MINUTE ORDER BY id LIMIT 50""", (int(after),))
+                rows = [{"id": r["id"], "symbol": r["symbol"], "side": r["side"], "price": float(r["price"] or 0),
+                         "at": r["created_at"].isoformat() + "Z"} for r in cur.fetchall()]
+    finally:
+        c.close()
+    return {"last_id": last, "signals": rows}
 
 
 def bt_actual(sym):
@@ -233,7 +267,7 @@ def bt_actual(sym):
     c = bdb.connect()
     try:
         with c.cursor() as cur:
-            cur.execute("""SELECT s.id, s.side, s.price, s.bar_time, s.status, s.created_at, s.position_id, v.name AS formula
+            cur.execute("""SELECT s.id, s.side, s.price, s.bar_time, s.status, s.created_at, s.processed_at, s.position_id, v.name AS formula
                 FROM signals s LEFT JOIN formula_versions v ON v.id = s.formula_version_id
                 WHERE s.symbol = %s AND s.is_replay = 0 ORDER BY s.created_at""", (sym,))
             sig = cur.fetchall()
@@ -243,8 +277,32 @@ def bt_actual(sym):
             cur.execute("""SELECT id, signal_id, position_id, side, purpose, order_type, qty, limit_price, status, filled_qty, filled_avg_price,
                     submitted_at, filled_at, canceled_at, created_at, error FROM orders WHERE symbol = %s ORDER BY id""", (sym,))
             orders = cur.fetchall()
+            cur.execute("""SELECT at, level, message FROM event_log WHERE symbol = %s AND service = 'trader'
+                AND at >= NOW() - INTERVAL 400 DAY ORDER BY at""", (sym,))
+            events = cur.fetchall()
     finally:
         c.close()
+    # why each signal did or didn't trade: the Trader's own log lines for this stock around the time it handled the signal
+    from datetime import timedelta as _td
+    by_sig = {}
+    for o in orders:
+        if o.get("signal_id"):
+            by_sig.setdefault(o["signal_id"], []).append(o)
+    for g in sig:
+        t0 = g.get("created_at")
+        t1 = g.get("processed_at") or t0
+        why = [e["message"] for e in events if t0 and e["at"] and t0 - _td(seconds=5) <= e["at"] <= t1 + _td(seconds=90)]
+        os_ = by_sig.get(g["id"]) or []
+        if os_:
+            o = os_[-1]
+            q = float(o["filled_qty"] or 0)
+            why.append(f"order {o['status']}" + (f": {q:g} filled @ ${float(o['filled_avg_price']):.4g}" if q and o.get("filled_avg_price") else "")
+                       + (f" ({o['error']})" if o.get("error") else ""))
+        elif not why and g["status"] == "done":
+            why.append("no order: no trading account was enabled then")
+        elif not why and g["status"] == "ignored":
+            why.append("no reason recorded (too late in the day, kill switch, or nothing to sell)")
+        g["why"] = "; ".join(dict.fromkeys(why))[:600]
     def fix(rows):
         for r in rows:
             for k, v in list(r.items()):
@@ -1058,6 +1116,49 @@ def client_kind(ip):
     return "lan" if (a.is_private or a.is_link_local) else "outside"
 
 
+# ---------------------------------------------------------------- logins (home-network version)
+# Everyone logs in, except this PC itself: a request from 127.0.0.1 with no session is the admin, so the PC
+# keeps working as before (and while MySQL is down). A user (role 'user') only reaches My Account.
+SESSION_COOKIE = "sh_session"
+LOGIN_PAGE = os.path.join(HERE, "login.html")
+USER_GET = {"/", "/index.html", "/hub.html", "/api/whoami", "/api/status", "/api/me", "/api/me/overview", "/api/me/trades.csv"}
+USER_POST = {"/api/logout", "/api/me/settings", "/api/me/keys", "/api/me/sell", "/api/me/cancel", "/api/me/password"}
+MUST_CHANGE_OK = {"/", "/index.html", "/hub.html", "/api/whoami", "/api/status", "/api/me", "/api/me/password", "/api/logout"}
+
+
+def bt_auth():
+    bt_scan()
+    from bottrader import auth, portal
+    return auth, portal
+
+
+def spy_change_since(day):
+    """SPY's % change from the close before `day` to the latest price (for My Account's comparison).
+    Uses Stock Hub's own data keys, as the Graph does (full-market feed, falling back to IEX on the free plan)."""
+    h = alpaca_headers()
+    if not h:
+        return None
+    start = (datetime.fromisoformat(day) - timedelta(days=10)).strftime("%Y-%m-%d")
+    end = (datetime.now(timezone.utc) - timedelta(minutes=20)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    prm = {"timeframe": "1Day", "start": start, "end": end, "limit": 1000, "feed": "sip", "adjustment": "all"}
+    r = requests.get(f"{DATA}/SPY/bars", headers=h, params=prm, timeout=20)
+    if r.status_code == 403:
+        prm["feed"] = "iex"
+        r = requests.get(f"{DATA}/SPY/bars", headers=h, params=prm, timeout=20)
+    r.raise_for_status()
+    bars = r.json().get("bars") or []
+    before = [b for b in bars if b["t"][:10] < day]
+    if not bars or not before:
+        return None
+    last = bars[-1]["c"]
+    try:                                            # the latest trade, if it is newer than the last bar
+        t = requests.get(f"{DATA}/trades/latest", headers=h, params={"symbols": "SPY", "feed": "iex"}, timeout=10).json()
+        last = ((t.get("trades") or {}).get("SPY") or {}).get("p") or last
+    except Exception:
+        pass
+    return round((last / before[-1]["c"] - 1) * 100, 2)
+
+
 def lan_address():
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -1079,6 +1180,59 @@ class Handler(BaseHTTPRequestHandler):
             self.send(403, {"error": "Stock Hub only answers computers on your home network."})
             return False
         return True
+
+    def token(self):
+        from http.cookies import SimpleCookie
+        try:
+            c = SimpleCookie(self.headers.get("Cookie") or "")
+            return c[SESSION_COOKIE].value if SESSION_COOKIE in c else None
+        except Exception:
+            return None
+
+    def who(self):
+        """(user row, auto): the logged-in user; on this PC with no session, the first admin (auto=True)."""
+        if hasattr(self, "_who"):
+            return self._who
+        u, auto = None, False
+        tok = self.token()
+        try:
+            auth, _ = bt_auth()
+            u = auth.session_user(tok) if tok else None
+        except Exception:
+            u = None
+        if not u and client_kind(self.client_address[0]) == "local":
+            auto = True
+            try:
+                from bottrader import db as _db
+                u = _db.one("SELECT * FROM users WHERE role='admin' AND is_active=1 ORDER BY id LIMIT 1")
+            except Exception:
+                u = None
+            u = u or {"id": 0, "role": "admin", "username": "local", "display_name": "This PC", "must_change_password": 0}
+        self._who = (u, auto)
+        return self._who
+
+    def allowed(self, method, path):
+        """None if this request may go ahead, else (status, message)."""
+        if (method == "GET" and path in ("/login", "/login.html")) or (method == "POST" and path == "/api/login"):
+            return None
+        u, auto = self.who()
+        if not u:
+            return 401, "Please log in."
+        if u.get("must_change_password") and not auto and path not in MUST_CHANGE_OK:
+            return 403, "Choose a new password first (My Account)."
+        if u.get("role") == "admin":
+            return None
+        if path in (USER_GET if method == "GET" else USER_POST):
+            return None
+        return 403, "That page is for the admin only."
+
+    def me_uid(self, q_or_body):
+        """Whose My Account this is: yourself; the admin may name another user (?user=ID)."""
+        u, _ = self.who()
+        want = (q_or_body or {}).get("user")
+        if want and u.get("role") == "admin":
+            return int(want)
+        return u["id"]
 
     def send(self, code, body, ctype="application/json", extra=None):
         data = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body)).encode("utf-8")
@@ -1117,8 +1271,50 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if origin is not None and origin != f"http://{self.headers.get('Host', '')}":   # blocks other web sites
             return self.send(403, {"error": "forbidden"})
+        no = self.allowed("POST", url.path)
+        if no:
+            return self.send(no[0], {"error": no[1], "login": no[0] == 401})
 
         def go():
+            if url.path == "/api/login":
+                auth, _ = bt_auth()
+                b = self.body()
+                try:
+                    u, tok = auth.login(b.get("username"), b.get("password"))
+                except auth.AuthError as e:
+                    raise Bad(str(e))
+                cookie = f"{SESSION_COOKIE}={tok}; HttpOnly; SameSite=Strict; Path=/; Max-Age={auth.SESSION_HOURS * 3600}"
+                return self.send(200, {"ok": True, "role": u["role"], "must_change_password": bool(u["must_change_password"])},
+                                 extra={"Set-Cookie": cookie})
+            if url.path == "/api/logout":
+                auth, _ = bt_auth()
+                auth.logout(self.token())
+                return self.send(200, {"ok": True}, extra={"Set-Cookie": f"{SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"})
+            if url.path.startswith("/api/me/"):
+                auth, portal = bt_auth()
+                b = self.body()
+                uid = self.me_uid(b)
+                u, _ = self.who()
+                try:
+                    if url.path == "/api/me/settings":
+                        return self.send(200, portal.save_settings(uid, b))
+                    if url.path == "/api/me/keys":
+                        name = (db_user(uid) or {}).get("display_name") or "My"
+                        return self.send(200, portal.connect_keys(uid, b, name))
+                    if url.path == "/api/me/sell":
+                        return self.send(200, portal.request_sell(uid, b))
+                    if url.path == "/api/me/cancel":
+                        return self.send(200, portal.cancel_request(uid, b))
+                    if url.path == "/api/me/password":
+                        auth.change_password(u["id"], b.get("old"), b.get("new"))
+                        return self.send(200, {"ok": True})
+                except (portal.PortalError, auth.AuthError) as e:
+                    raise Bad(str(e))
+                except Exception as e:
+                    if e.__class__.__name__ == "AdminError":
+                        raise Bad(str(e))
+                    raise
+                raise Bad("unknown request")
             if url.path == "/api/job":
                 b = self.body()
                 job = start_job(b.get("tool"), b.get("params") or {})
@@ -1159,7 +1355,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, save_formula(self.body()))
             if url.path == "/api/bt/accounts":
                 try:
-                    return self.send(200, bt_accounts_post(self.body(), client_kind(self.client_address[0]) == "local"))
+                    return self.send(200, bt_accounts_post(self.body(), True, self.who()[0]))
                 except Bad:
                     raise
                 except Exception as e:
@@ -1196,8 +1392,37 @@ class Handler(BaseHTTPRequestHandler):
         if not self.gate():
             return
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        no = self.allowed("GET", url.path)
+        if no:
+            if not url.path.startswith("/api/"):
+                if no[0] == 401:
+                    return self.send(302, b"", "text/plain", extra={"Location": "/login"})
+                return self.send(no[0], f"<p style='font-family:sans-serif'>{no[1]} <a href='/'>My Account</a></p>".encode(),
+                                 "text/html; charset=utf-8")
+            return self.send(no[0], {"error": no[1], "login": no[0] == 401})
 
         def go():
+            if url.path in ("/login", "/login.html"):
+                with open(LOGIN_PAGE, "rb") as f:
+                    return self.send(200, f.read(), "text/html; charset=utf-8")
+            if url.path == "/api/whoami":
+                u, auto = self.who()
+                return self.send(200, {"id": u["id"], "username": u["username"], "name": u.get("display_name") or u["username"],
+                                       "role": u["role"], "must_change_password": bool(u.get("must_change_password")) and not auto,
+                                       "auto": auto, "local": client_kind(self.client_address[0]) == "local"})
+            if url.path in ("/api/me", "/api/me/overview", "/api/me/trades.csv"):
+                auth, portal = bt_auth()
+                uid = self.me_uid(q)
+                try:
+                    if url.path == "/api/me":
+                        return self.send(200, portal.me(uid))
+                    if url.path == "/api/me/overview":
+                        return self.send(200, clean(portal.overview(uid, q.get("account"), spy=spy_change_since)))
+                    data = portal.trades_csv(uid, q.get("account")).encode("utf-8")
+                    return self.send(200, data, "text/csv; charset=utf-8",
+                                     extra={"Content-Disposition": 'attachment; filename="bot_trades.csv"'})
+                except portal.PortalError as e:
+                    raise Bad(str(e))
             if url.path in ("/", "/index.html", "/hub.html"):
                 with open(PAGE, "rb") as f:
                     return self.send(200, f.read(), "text/html; charset=utf-8")
@@ -1220,8 +1445,34 @@ class Handler(BaseHTTPRequestHandler):
                     st = bt_accounts_admin().state()
                 except Exception as e:
                     raise Bad(f"Could not read Bot Trader's accounts (is MySQL running?): {e}")
-                st["local"] = client_kind(self.client_address[0]) == "local"
+                st["local"] = True                        # everyone here is logged in (or on this PC), so keys may be typed
                 return self.send(200, st)
+            if url.path == "/api/bt/formula_rank":
+                def when(k):                       # an ISO time from the page (its own midnight, in UTC)
+                    v = (q.get(k) or "").strip()
+                    if not v:
+                        return None
+                    try:
+                        d = datetime.fromisoformat(v.replace("Z", "+00:00"))
+                    except ValueError:
+                        raise Bad(f"bad {k} date")
+                    return (d.astimezone(timezone.utc) if d.tzinfo else d).replace(tzinfo=None)
+                start, end = when("from"), when("to")
+                bt_scan()
+                from bottrader import formula_rank
+                try:
+                    return self.send(200, formula_rank.rank(start, end))
+                except Exception as e:
+                    if "formula_picks" in str(e):
+                        raise Bad("Formula Ranking's table isn't there yet: run  pm2 restart bt-watcher bt-trader  once to add it.")
+                    raise Bad(f"Could not read Bot Trader's records (is MySQL running?): {e}")
+            if url.path == "/api/bt/signals_new":
+                try:
+                    return self.send(200, bt_signals_new(int(q.get("after") or 0)))
+                except ValueError:
+                    raise Bad("bad id")
+                except Exception as e:
+                    raise Bad(f"Could not read Bot Trader's signals (is MySQL running?): {e}")
             if url.path == "/api/bt/actual":
                 sym = (q.get("symbol") or "").strip().upper()
                 if not re.fullmatch(r"[A-Z][A-Z0-9.\-]{0,9}", sym):

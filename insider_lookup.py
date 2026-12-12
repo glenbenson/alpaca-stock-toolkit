@@ -88,7 +88,7 @@ def lookup(tickers, days=90, codes=("P", "S"), no_plan=False, min_value=0, user_
     if missing:
         log(f"  not found in the SEC ticker list: {', '.join(missing)}")
     codes = None if not codes or [c.upper() for c in codes] == ["ALL"] else {c.upper() for c in codes}
-    seen, keep = set(), []
+    keep = []
     for r in trades:
         if not r["trade_date"] or r["trade_date"] < cutoff:
             continue
@@ -98,11 +98,11 @@ def lookup(tickers, days=90, codes=("P", "S"), no_plan=False, min_value=0, user_
             continue
         if min_value and (r["value"] or 0) < min_value:
             continue
-        k = (r["accession"], r["trade_date"], r["code"], r["shares"], r["price"], r["security"])
-        if k in seen:
-            continue
-        seen.add(k)
         keep.append(r)
+    n0 = len(keep)
+    keep = ins.dedupe_trades(keep)           # amendments, refilings and joint reports of one trade -> one row
+    if n0 != len(keep):
+        log(f"  {n0 - len(keep)} duplicate filing(s) of the same trades left out")
     keep.sort(key=lambda r: (r["trade_date"], r["value"] or 0), reverse=True)
     log(f"Done: {len(keep)} trades for {len(tickers) - len(missing)} tickers ({sec.requests} SEC requests)")
     return keep

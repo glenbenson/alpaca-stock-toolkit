@@ -220,6 +220,61 @@ def parse_form4(xml_text, meta):
     return trades
 
 
+# ----------------------------------------------------------------- duplicates
+def _who(name):
+    return " ".join(str(name or "").upper().replace(",", " ").replace(".", " ").split())
+
+
+def dedupe_trades(rows):
+    """One row per real trade. The same trade can arrive in several Form 4 filings:
+      - an amendment (4/A) restating a trade already filed: the latest filing is kept (it corrects the earlier one)
+      - the same person filing it twice (same trade and same holding afterwards): the latest is kept
+      - related owners (a fund and its managers) each reporting one indirect trade (same trade, same indirect
+        holding afterwards): kept once, with every reporting name joined ("A; B")
+    Separate trades stay separate: two buys of the same size on one day show a different holding afterwards."""
+    def trade_key(r):
+        return (str(r.get("ticker") or "").upper(), r.get("trade_date"), r.get("code"), r.get("shares"), r.get("price"),
+                bool(r.get("derivative")), str(r.get("security") or "").lower())
+    uniq, seen = [], set()
+    for r in rows:                                    # the very same line twice (in one filing, or the filing loaded twice)
+        sig = json.dumps(r, sort_keys=True, default=str)
+        if sig not in seen:
+            seen.add(sig)
+            uniq.append(r)
+    order = sorted(uniq, key=lambda r: (str(r.get("filed_date") or ""), str(r.get("accession") or "")))   # oldest filing first
+    kept, by_person, by_holding = [], {}, {}
+    for r in order:
+        k, who = trade_key(r), _who(r.get("insider"))
+        amend = str(r.get("form") or "").upper().endswith("/A")
+        pk = k + (who, r.get("shares_after"))
+        i = by_person.get(pk)
+        if i is None and amend:                       # an amendment of this person's trade, even if it corrected the holding
+            i = next((j for j, x in enumerate(kept) if x is not None and trade_key(x) == k and _who(x.get("insider")) == who
+                      and x.get("accession") != r.get("accession")), None)
+        if i is not None and kept[i].get("accession") != r.get("accession"):
+            kept[i] = dict(r, insider=kept[i]["insider"] if ";" in str(kept[i].get("insider")) else r.get("insider"))   # latest filing wins
+            by_person[pk] = i
+            continue
+        hk = k + (r.get("ownership"), r.get("shares_after"))
+        j = by_holding.get(hk)
+        if r.get("ownership") == "indirect" and r.get("shares_after") is not None and j is not None \
+                and kept[j].get("accession") != r.get("accession"):
+            x = kept[j]
+            names = [n for n in str(x.get("insider") or "").split("; ") if n]
+            for n in str(r.get("insider") or "").split("; "):
+                if n and _who(n) not in {_who(m) for m in names}:
+                    names.append(n)
+            roles = [q for q in str(x.get("role") or "").split(", ") if q]
+            roles += [q for q in str(r.get("role") or "").split(", ") if q and q not in roles]
+            kept[j] = dict(x, insider="; ".join(names), role=", ".join(roles), reported_by=len(names))
+            by_person[pk] = j
+            continue
+        kept.append(dict(r))
+        by_person[pk] = len(kept) - 1
+        by_holding.setdefault(hk, len(kept) - 1)
+    return [r for r in kept if r is not None]
+
+
 # ----------------------------------------------------------------- cache
 def cache_path(accpath):
     return os.path.join(CACHE_DIR, accpath.rsplit("/", 1)[-1].replace(".txt", ".json"))
@@ -331,6 +386,10 @@ def main():
         if a.min_value and (t["value"] or 0) < a.min_value:
             continue
         keep.append(t)
+    n0 = len(keep)
+    keep = dedupe_trades(keep)
+    if n0 != len(keep):
+        log(f"  {n0 - len(keep)} duplicate filing(s) of the same trades left out")
     keep.sort(key=lambda t: t["value"] or 0, reverse=True)
 
     text = "[\n" + ",\n".join(json.dumps(t) for t in keep) + "\n]\n"

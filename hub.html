@@ -22,6 +22,109 @@
   nav.tabs #researchBtn, nav.tabs #traderBtn { font-size:16.5px; font-weight:800; color:#fff; display:inline-flex; align-items:center; gap:7px; letter-spacing:.01em; }
   nav.tabs #researchBtn .ms, nav.tabs #traderBtn .ms { font-weight:600; font-size:14px; color:#c9d6e6; }
   nav.tabs #researchBtn, nav.tabs #researchBtn .mi { color:rgb(252, 186, 3); } nav.tabs #traderBtn, nav.tabs #traderBtn .mi { color:rgb(18, 201, 153); }
+  /* logins: a user (not the admin) sees only My Account */
+  body.role-user #researchBtn, body.role-user #traderBtn, body.role-user .tab-flow, body.role-user #adminBtn,
+  body.role-user #helpBtn, body.role-user #setBtn { display:none !important; }
+  #whoBox a { color:#c9d6e6; } #whoBox b { color:#fff; }
+  .me-cards { display:flex; flex-wrap:wrap; gap:10px; margin:4px 0 10px; }
+  .me-card { flex:1 1 150px; border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
+  .me-card .k { font-size:12px; color:var(--muted); } .me-card .v { font-size:18px; font-weight:700; }
+  .me-card .v.pos { color:#1b8a3c; } .me-card .v.neg { color:#c62828; }
+  body.dark .me-card .v.pos { color:#6fd08f; } body.dark .me-card .v.neg { color:#f08a8a; }
+  #meTabs td.pos, #meClosed td.pos { color:#1b8a3c; } #meTabs td.neg, #meClosed td.neg { color:#c62828; }
+  .lf-tag { font-size:11px; padding:1px 6px; border-radius:9px; background:#fff1d6; color:#8a5a00; margin-left:4px; }
+  body.dark .lf-tag { background:#4a3a12; color:#f3d48a; }
+  /* eye button inside a password box: show / hide what's typed */
+  .pw-wrap { position:relative; display:inline-block; max-width:100%; }
+  .pw-wrap input { padding-right:36px !important; }
+  .pw-eye { position:absolute; right:4px; top:50%; transform:translateY(-50%); background:transparent !important; border:0 !important;
+            box-shadow:none !important; padding:4px !important; min-height:0 !important; line-height:0; cursor:pointer; color:var(--muted); width:auto !important; margin:0 !important; }
+  .pw-eye:hover { color:var(--accent); }
+  /* My Account on a phone (narrow screens): stacked cards instead of wide tables, bigger buttons */
+  #mePosCards, #meClosedList, #meSellAll2 { display:none; }
+  .pos-card { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 10px; }
+  .pos-card .pc-top { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .pos-card .pc-top .sym { font-size:18px; font-weight:800; }
+  .pos-card .pc-pl { margin-left:auto; font-size:17px; font-weight:800; } .pos-card .pc-pl.pos { color:#1b8a3c; } .pos-card .pc-pl.neg { color:#c62828; }
+  body.dark .pos-card .pc-pl.pos { color:#6fd08f; } body.dark .pos-card .pc-pl.neg { color:#f08a8a; }
+  .pos-card .pc-grid { display:grid; grid-template-columns:auto 1fr auto 1fr; gap:3px 10px; font-size:13.5px; margin:8px 0; }
+  .pos-card .pc-grid span { color:var(--muted); } .pos-card .pc-grid b { font-weight:600; }
+  .pos-card .pos { color:#1b8a3c; } .pos-card .neg { color:#c62828; }
+  body.dark .pos-card .pos, body.dark #meTabs td.pos { color:#6fd08f; } body.dark .pos-card .neg, body.dark #meTabs td.neg { color:#f08a8a; }
+  .pos-card button, #meSellAll2 { width:100%; min-height:44px; font-size:16px; }
+  .cl-row { display:flex; gap:8px; align-items:baseline; padding:7px 2px; border-bottom:1px solid var(--line); font-size:14px; flex-wrap:wrap; }
+  .cl-row .pl { margin-left:auto; font-weight:700; } .cl-row .pl.pos { color:#1b8a3c; } .cl-row .pl.neg { color:#c62828; }
+  @media (max-width: 700px) {
+    body.role-user header.top { padding:0 10px; gap:8px; } body.role-user header.top h1 { font-size:16px; }
+    body.role-user #mkt { font-size:11px; }
+    #tab-me { padding:6px !important; }
+    #tab-me .panel { padding:10px; }
+    #tab-me .me-cards { gap:8px; }
+    #tab-me .me-card { flex:1 1 calc(50% - 8px); padding:6px 10px; }
+    #tab-me .me-card .v { font-size:16px; }
+    #tab-me .me-card[data-pri] { order:-1; }
+    #meTabs, #meClosed, #meSellAll { display:none; }
+    #mePosCards, #meClosedList { display:block; } #meSellAll2 { display:block; margin:4px 0 8px; }
+    #meViewAs { margin-left:0 !important; }
+    #meSetPanel .grid-form, #meConnect .grid-form { flex-direction:column; align-items:stretch !important; gap:14px !important; }
+    #tab-me input[type=number], #tab-me input[type=password], #tab-me input[type=text], #tab-me select { width:100% !important; font-size:16px; min-height:40px; box-sizing:border-box; }
+    #tab-me button { min-height:42px; } #tab-me label.c { display:inline-block; padding:4px 0; font-size:15px; }
+    #tab-me .sec-head, #tab-me .timer-head { flex-wrap:wrap; }
+    .me-tabbar { margin:0 -10px 10px; padding:6px 10px 0; } .me-tabbar button[data-pane] { padding:8px 10px; font-size:14px; }
+    #tab-me .pw-wrap { display:block; }
+    #meKeyNow, #meVerified, #meReqs { overflow-wrap:anywhere; } #tab-me .panel { max-width:100%; box-sizing:border-box; overflow-x:hidden; }
+  }
+  /* My Account: header band and the tabs across the top */
+  #tab-me .me-head { margin:-10px -14px 0; padding:10px 14px; border-radius:8px 8px 0 0; background:#def5e5; border-bottom:2px solid #3aa260; flex-wrap:wrap; }
+  #tab-me .me-head h2 { color:#14532d; } body.dark #tab-me .me-head { background:rgba(58,162,96,.17); } body.dark #tab-me .me-head h2 { color:#9ee0b3; }
+  .me-tabbar { display:flex; align-items:flex-end; gap:2px; margin:0 -14px 12px; padding:8px 14px 0; border-bottom:1px solid var(--line); overflow-x:auto; }
+  .me-tabbar button[data-pane] { background:transparent; border:0; border-bottom:3px solid transparent; border-radius:6px 6px 0 0; padding:8px 14px; font:inherit;
+    font-weight:600; color:var(--muted); cursor:pointer; white-space:nowrap; box-shadow:none; }
+  .me-tabbar button[data-pane]:hover { color:var(--ink); background:rgba(127,140,160,.08); }
+  .me-tabbar button[data-pane].on { color:var(--accent); border-bottom-color:var(--accent); background:rgba(46,109,180,.07); }
+  .me-tabbar .me-tabtools { margin-left:auto; display:flex; align-items:center; gap:6px; padding-bottom:6px; }
+  .me-badge { display:inline-block; min-width:18px; padding:0 5px; border-radius:9px; background:var(--line); color:var(--ink); font-size:11.5px; text-align:center; }
+  .me-badge:empty { display:none; }
+  #tab-me .me-act { max-height:none; }
+  /* Show Trades (Actual): the total so far, big */
+  #mTitle .act-state { font-weight:800; margin-left:10px; letter-spacing:.03em; } #mTitle .act-state.open { color:#5fe08a; } #mTitle .act-state.closed { color:#ffd54a; }
+  .act-total { border:1px solid var(--line); border-radius:8px; padding:8px 14px; margin:0 0 10px; }
+  .act-total .act-held { float:right; text-align:right; margin-left:16px; }
+  .act-total .act-days { font-size:24px; font-weight:800; line-height:1.2; }
+  .act-total .act-big { font-size:28px; font-weight:800; line-height:1.2; } .act-total .act-pct { font-size:17px; font-weight:700; }
+  .act-total .pos, .act-total .act-big.pos { color:#1b8a3c; } .act-total .neg, .act-total .act-big.neg { color:#c62828; }
+  body.dark .act-total .pos, body.dark .act-total .act-big.pos { color:#6fd08f; } body.dark .act-total .neg, body.dark .act-total .act-big.neg { color:#f08a8a; }
+  /* My Account: Needs attention (problems only), red band */
+  #meAttention { border:1px solid #e3a3a3; border-left:5px solid #c62828; border-radius:8px; background:#fdeeee; padding:8px 12px; margin:4px 0 10px; }
+  #meAttention h3 { margin:0 0 4px; color:#8b1a10; font-size:15px; }
+  #meAttention .at-row { font-size:13.5px; padding:3px 0; border-top:1px dashed #efc4c4; } #meAttention .at-row:first-of-type { border-top:0; }
+  #meAttention .at-row.warning .lv { color:#a15c00; } #meAttention .at-row.error .lv { color:#c62828; }
+  body.dark #meAttention { background:rgba(198,40,40,.14); border-color:#7a3434; border-left-color:#e05a5a; }
+  body.dark #meAttention h3 { color:#f3a3a3; } body.dark #meAttention .at-row { border-top-color:#5a2e2e; }
+  /* My Account: a light grey band over Today's activity, click to fold */
+  .me-band { display:flex; align-items:center; gap:10px; margin:16px 0 6px; padding:7px 12px; border-radius:6px; background:#eceff3;
+             border-bottom:2px solid #8a96a6; cursor:pointer; user-select:none; }
+  .me-band h3 { color:#2c3642; } body.dark .me-band { background:rgba(138,150,166,.16); } body.dark .me-band h3 { color:#c7d0db; }
+  .me-band .sec-fold { position:static; margin-left:auto; }
+  .me-band.folded .sec-fold svg { transform:rotate(-90deg); }
+  .me-act { max-height:260px; overflow:auto; font-size:13px; } .me-act div { padding:2px 0; border-bottom:1px dashed var(--line); }
+  /* Settings window: each section title on a shaded bar */
+  #frTable tr.fr-buy td { background:#e6f6e6; }
+  #frTable tr.fr-sell td { background:#fdf6d8; }
+  body.dark #frTable tr.fr-buy td { background:rgba(70,170,90,.16); }
+  body.dark #frTable tr.fr-sell td { background:rgba(220,190,60,.14); }
+  .sig-drop { margin:4px 0 8px; padding:6px 8px; border:2px dashed transparent; border-radius:8px; }
+  .sig-drop:hover { border-color:rgba(74,143,214,.35); }
+  .sig-drop.over { border-color:#4a8fd6; background:rgba(74,143,214,.12); }
+  h3.set-h { margin:16px -4px 8px; padding:7px 12px; border-radius:6px; background:#e4ecf6; border-bottom:2px solid #4a8fd6; color:#163f6e; font-size:15px; }
+  #modal h3.set-h:first-of-type { margin-top:4px; }
+  body.dark h3.set-h { background:rgba(74,143,214,.18); border-bottom-color:#3f7cbd; color:#a9cdf5; }
+  /* Admin menu: on the right of the top bar, next to the market status */
+  #adminBtn { background:transparent; border:none; border-bottom:3px solid transparent; border-radius:0; font:inherit; font-size:15px; font-weight:800;
+              color:rgb(196, 181, 253); display:inline-flex; align-items:center; gap:6px; padding:0 10px; align-self:stretch; cursor:pointer; white-space:nowrap; }
+  #adminBtn .mi { color:rgb(196, 181, 253); } #adminBtn .ms { font-weight:600; font-size:13px; color:#c9d6e6; }
+  #adminBtn:hover { background:rgba(255,255,255,.06); } #adminBtn.active { border-bottom-color:#7fb2ee; }
+  header.top .hdr-right { align-self:stretch; }
   .colmenu.tools-menu label:first-child { font-weight:700; }
   .colmenu.tools-menu { min-width:220px; } .colmenu.tools-menu label { padding:7px 14px; font-size:14px; }
   /* the arrow gets 5% of the window width on each side; it shrinks (down to a little gap) when the window is too narrow */
@@ -148,13 +251,21 @@
   .fml-src { font-size:12px; margin-left:8px; padding:1px 7px; border-radius:10px; background:#eef0f3; color:var(--muted); white-space:nowrap; }
   .fml-src.bot { background:#e6f0fb; color:#1f4f86; font-weight:600; } .fml-src.warn { background:#fff3cd; color:#7a5a00; }
   body.dark .fml-src { background:#232c38; } body.dark .fml-src.bot { background:#1d3350; color:#a8c8ef; } body.dark .fml-src.warn { background:#3a3112; color:#f3dc8a; }
+  .lk-tlgrp { display:inline-flex; align-items:center; gap:6px; padding:0 6px; border-left:1px solid var(--line); border-right:1px solid var(--line); }
+  #lkTlDraw.on { background:var(--accent); color:#fff; }
   .lk-pan { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; padding:2px 4px 2px 9px; border-radius:6px; background:#fff3cd; color:#6b4f00; border:1px solid #e9c96a; }
   body.dark .lk-pan { background:#3a3112; color:#f3dc8a; border-color:#6b5a1d; }
   .dt-bar .dt-showall { padding:4px 9px; } .dt-bar .dt-showall.on { background:var(--accent); color:#fff; border-color:var(--accent); }
   .panel[data-maxable] { position:relative; }
   .panel-maxbtn { position:absolute; top:8px; right:10px; padding:4px 8px; z-index:2; }
   .panel.panel-max { position:fixed; inset:8px; z-index:950; margin:0; box-shadow:0 8px 40px rgba(0,0,0,.35); display:flex; flex-direction:column; min-height:0; overflow:auto; }
-  #lkChartPanel > .row:first-of-type { padding-right:42px; }
+  #lkChartPanel > .row:first-of-type { padding-right:84px; }
+  /* refresh icon: just left of the expand / contract button in the chart panel's top-right corner */
+  .lk-arrowtip { position:absolute; z-index:20; pointer-events:none; max-width:340px; white-space:pre-line; font-size:12.5px; line-height:1.4;
+                 padding:6px 9px; border-radius:6px; background:#1f2a37; color:#f1f5f9; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+  body.dark .lk-arrowtip { background:#e8eef5; color:#14202e; }
+  .lk-refico { position:absolute; top:8px; right:50px; padding:4px 7px; z-index:2; line-height:0; }
+  .lk-refico.spin svg { animation:lkspin .8s linear infinite; } @keyframes lkspin { to { transform:rotate(360deg); } }
   body.has-max-panel { overflow:hidden; }
   .lk-mode button { padding:3px 10px; font-size:12.5px; }
   #tab-lookup.lk-actual .lk-mode button.on { background:#7c4dbe; border-color:#7c4dbe; }
@@ -348,7 +459,7 @@
   .lookup-head .sym { font-size:24px; font-weight:750; }
   .lookup-head .px { font-size:22px; font-weight:700; }
   .maset { display:inline-flex; align-items:center; gap:4px; }
-  .maset input { width:64px; } .maset select { padding:4px 4px; }
+  .maset input.ma-n { width:64px; } .maset input.ma-on { margin:0 2px 0 0; } .maset select { padding:4px 4px; }
   .maset i { display:inline-block; width:14px; height:4px; border-radius:2px; }
   .range52 { position:relative; height:8px; background:linear-gradient(90deg,#f3b8b2,#e9edf2 50%,#a9dcb9); border-radius:4px; margin:8px 0 2px; }
   .range52 i { position:absolute; top:-4px; width:4px; height:16px; background:var(--head); border-radius:2px; }
@@ -398,22 +509,26 @@
 <header class="top">
   <h1>Stock Hub</h1>
   <nav class="tabs" id="tabs">
-    <button id="researchBtn" title="Research: the Breakout Scanner (first) and the research tools: Insider Trades, IPOs, Watchlists, JSON Viewer, Replay, Account, Options and News">Research &#9662;</button>
+    <button id="researchBtn" title="Research: the Breakout Scanner (first) and the research tools: Insider Trades, IPOs, Watchlists, JSON Viewer, Replay, Formula Ranking, Account, Options and News">Research &#9662;</button>
     <button data-tab="breakout" class="tool-tab" data-label="Breakout Scanner">Scanner</button>
     <span class="tab-flow" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
-    <button id="traderBtn" title="Trader: the Bot Watch List (first), the Graph and the trading Accounts">Trader &#9662;</button>
+    <button id="traderBtn" title="Trader: the Bot Watch List (first) and the Graph">Trader &#9662;</button>
     <button data-tab="botlist" class="tool-tab trader-tab" data-label="Bot Watch List" title="Bot Trader's watch list: each stock with the buy and sell formula the Watcher uses for it">Bot Watch List</button>
     <button data-tab="lookup" class="tool-tab trader-tab" data-label="Graph" title="Graph: one stock's chart, with the buy and sell arrows, Test Buys and Fit this stock">Graph</button>
-    <button data-tab="accounts" class="tool-tab trader-tab" data-label="Accounts" title="Accounts: the paper trading accounts Bot Trader buys and sells for">Accounts</button>
+    <button data-tab="me" class="tool-tab admin-tab" data-label="My Account" title="My Account: your own trading account, settings and positions">My Account</button>
+    <button data-tab="accounts" class="tool-tab admin-tab" data-label="Accounts &amp; Users" title="Accounts &amp; Users: the paper trading accounts Bot Trader buys and sells for, and who they belong to">Accounts &amp; Users</button>
     <button data-tab="insider" class="tool-tab">Insider Trades</button>
     <button data-tab="ipo" class="tool-tab">IPOs</button>
     <button data-tab="watch" class="tool-tab">Watchlists</button>
     <button data-tab="viewer" class="tool-tab">JSON Viewer</button>
     <button data-tab="replay" class="tool-tab">Replay</button>
+    <button data-tab="fmlrank" class="tool-tab" data-label="Formula Ranking" title="Formula Ranking: how often each buy and sell formula was picked for the stocks sent to the Bot Trader">Formula Ranking</button>
     <button data-tab="account" class="tool-tab">Account</button>
     <button data-tab="check" hidden>Stock Check</button>   <!-- hidden from the menu; the tab still works if shown again -->
   </nav>
   <div class="hdr-right">
+    <button id="adminBtn" title="Admin: your own account, and Bot Trader's trading accounts and users">Admin &#9662;</button>
+    <span id="whoBox" class="small" style="color:#c9d6e6"></span>
     <span id="mkt" class="pill closed" title="US stock market status from Alpaca">Market ...</span>
     <button class="iconbtn" id="helpBtn" title="Explain this tab">? Help</button>
     <button class="iconbtn" id="setBtn" title="Settings">&#9881;</button>
@@ -450,6 +565,29 @@
   </div>
 
   <div class="sub on" id="bo-run" style="overflow:auto">
+    <div class="panel" id="s2StudyPanel">
+      <div class="row sec-head sec-purple"><h2 style="margin:0">&#129514; Studies</h2>
+        <label class="c">Edit study <select id="s2Study"></select></label>
+        <button id="s2StNew" class="secondary small">New</button>
+        <button id="s2StSave" class="small">Save</button>
+        <button id="s2StSaveAs" class="secondary small">Save as...</button>
+        <span id="s2StStatus" class="status"></span></div>
+      <div class="row" style="margin-top:8px">
+        <label class="f">Name<input id="s2StName" style="width:220px"></label>
+        <label class="f" title="The 'scanner' value on each result row, e.g. early or breakout">List label<input id="s2StList" style="width:110px"></label>
+        <label class="f" title="Results scoring under this are dropped (0 = keep all)">Min score<input id="s2StMin" type="number" min="0" max="100" style="width:80px"></label>
+        <label class="f">Grade A from<input id="s2StA" type="number" min="0" max="100" style="width:80px"></label>
+        <label class="f">Grade B from<input id="s2StB" type="number" min="0" max="100" style="width:80px"></label>
+        <label class="f" style="flex:1">Description<input id="s2StDesc"></label>
+      </div>
+      <table class="s2-fml" id="s2Fml"></table>
+      <div class="row" style="margin-top:8px">
+        <label class="c">Add formula <select id="s2AddF"></select></label>
+        <button id="s2AddBtn" class="secondary small">Add</button>
+        <span class="small muted">Formulas run top to bottom. Filters drop stocks; scorers are weighted into the score; bonuses add points; late checks run on the top stocks only.</span>
+      </div>
+    </div>
+
     <div class="panel">
       <div class="row sec-head sec-green"><h2 style="margin:0">&#128269; Scanner</h2>
         <span class="small muted">Saved on the server: every scan, and the daily timer, use these settings.</span>
@@ -479,29 +617,6 @@
       </div>
       <div id="s2Log" class="joblog"></div>
       <p class="note">A scan runs each chosen study over the market (or your tickers): filters drop stocks, scorers build a 0-100 score, insider buying and news adjust the top ones, then A / B / C grades. Results are saved as bo_YYYY-MM-DD_HH-mm_scan.json and open in Scan results. It never places orders.</p>
-    </div>
-
-    <div class="panel" id="s2StudyPanel">
-      <div class="row sec-head sec-purple"><h2 style="margin:0">&#129514; Studies</h2>
-        <label class="c">Edit study <select id="s2Study"></select></label>
-        <button id="s2StNew" class="secondary small">New</button>
-        <button id="s2StSave" class="small">Save</button>
-        <button id="s2StSaveAs" class="secondary small">Save as...</button>
-        <span id="s2StStatus" class="status"></span></div>
-      <div class="row" style="margin-top:8px">
-        <label class="f">Name<input id="s2StName" style="width:220px"></label>
-        <label class="f" title="The 'scanner' value on each result row, e.g. early or breakout">List label<input id="s2StList" style="width:110px"></label>
-        <label class="f" title="Results scoring under this are dropped (0 = keep all)">Min score<input id="s2StMin" type="number" min="0" max="100" style="width:80px"></label>
-        <label class="f">Grade A from<input id="s2StA" type="number" min="0" max="100" style="width:80px"></label>
-        <label class="f">Grade B from<input id="s2StB" type="number" min="0" max="100" style="width:80px"></label>
-        <label class="f" style="flex:1">Description<input id="s2StDesc"></label>
-      </div>
-      <table class="s2-fml" id="s2Fml"></table>
-      <div class="row" style="margin-top:8px">
-        <label class="c">Add formula <select id="s2AddF"></select></label>
-        <button id="s2AddBtn" class="secondary small">Add</button>
-        <span class="small muted">Formulas run top to bottom. Filters drop stocks; scorers are weighted into the score; bonuses add points; late checks run on the top stocks only.</span>
-      </div>
     </div>
 
     <div class="panel" id="pcPanel">
@@ -537,7 +652,8 @@
         <label class="f" title="Skip stocks sold or stopped out within this many days">Cool-down days<input id="s2sCool" type="number" min="0" max="60"></label>
         <label class="f" title="Scanned tickers on the watch list at most; the lowest scores drop off. Tickers you send by hand don't count.">Max on the watch list<input id="s2sList" type="number" min="1" max="500"></label>
       </div>
-      <h3 style="margin:14px 0 6px">Send tickers by hand</h3>
+      <hr style="border:0;border-top:1px solid var(--line, #d0d7de);margin:14px 0 0">
+      <h3 style="margin:12px 0 6px">Send tickers by hand</h3>
       <div class="row">
         <label class="f" style="flex:1">Tickers<input id="s2mSyms" placeholder="e.g. ABCD, EFGH"></label>
         <label class="f" style="flex:1">Note (optional)<input id="s2mNote" placeholder="where you found it"></label>
@@ -763,16 +879,15 @@
     </div>
     <div class="panel" id="lkChartPanel" data-maxable="chart">
       <div class="row"><h2 style="margin:0">Price chart</h2>
+        <span class="seg lk-mode" id="lkMode" title="Formulas: the arrows the buy / sell formulas give (test and tune). Actual: what Bot Trader really did for this stock (read-only)">
+          <button data-m="fml">Formulas</button><button data-m="actual">Actual</button></span>
         <div class="seg" id="lkRange"><button data-v="1d" title="Today (or the last trading day), 5-minute bars">1D</button><button data-v="5d" title="Last 5 trading days, 15-minute bars">5D</button><button data-v="2w" title="Last 2 weeks (10 trading days), 30-minute bars">2W</button><button data-v="1m" title="Last month (21 trading days), 30-minute bars">1M</button><button data-v="63">3M</button><button data-v="126">6M</button><button data-v="252" class="on">1Y</button><button data-v="504">2Y</button><button data-v="99999">All</button></div>
         <span class="lk-pan" id="lkPan" hidden><span id="lkPanTxt"></span> <button class="small" id="lkPanToday" title="Back to the latest bar">&#8677; Today</button></span>
         <span class="small" id="lkFmlTot" title=""></span>
         <button class="secondary small" id="lkSimBtn" title="Test the arrows as signals: buy at each green arrow, sell at each red arrow, and list every trade">Show Trades <span style="font-weight:700;margin-left:3px">$</span></button>
-        <span class="lk-refbox">
-        <button class="secondary small" id="lkRefresh" title="Load the very latest prices and bars for this stock now. The last 16 minutes of the 1D-1M charts come from the real-time IEX feed (the free plan delays the full-market feed 15 minutes)">&#10227; Refresh</button>
-        <label class="c small lk-auto" title="Refresh the chart by itself every so many seconds (only while this tab is showing)"><input type="checkbox" id="lkAuto"> Auto every
-          <input id="lkAutoSecs" type="number" min="10" max="3600" step="5" style="width:60px"> sec</label>
-        <span class="small muted" id="lkUpdated"></span></span>
+        <span hidden><span id="lkAutoNote"></span><span id="lkUpdated"></span></span>
 </div>
+      <button class="secondary small lk-refico" id="lkRefresh" aria-label="Refresh the chart"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
       <div class="row lk-btnrow" style="margin-top:8px;gap:8px">
         <span class="lk-togbox" title="">
         <button class="secondary small" id="lkMaToggle" title="Show or hide the moving-average trend lines">Hide trend lines</button>
@@ -781,6 +896,7 @@
         <button class="secondary small" id="lkPlineToggle" title="A horizontal line you can drag up and down to see where the price touches it">Show line 1</button>
         <button class="secondary small" id="lkPline2Toggle" title="A second draggable line, e.g. to mark a low and a high">Show line 2</button>
         <button class="secondary small" id="lkVlineToggle" title="A vertical line you can drag left and right; it runs down through the RSI chart so you can line the two up and read both at the same bar">Show slider</button>
+        <span class="lk-tlgrp"><button class="secondary small" id="lkTlDraw" title="Draw a straight trend line: click its start, then its end (or press and drag). Afterwards drag an end to move it, drag the line to move all of it, right-click it to remove it. Saved for each stock in this browser.">&#9998; Trend line</button><label class="c small" title="Carry each trend line on past its second point to the right edge of the chart, to see where the trend is heading"><input type="checkbox" id="lkTlExt"> Extend right</label><button class="secondary small" id="lkTlClear" title="Remove all the trend lines on this stock" disabled>Remove trend lines</button></span>
         <button class="secondary small" id="lkDayToggle" title="Thin vertical lines between trading days (on 3M and longer only when the days are wide enough to see)">Hide day lines</button>
         <button class="secondary small" id="lkRsiToggle" title="Show or hide the RSI chart under the price chart">Hide RSI</button>
         <button class="secondary small" id="lkMacdToggle" title="Show or hide the MACD chart under the RSI">Show MACD</button>
@@ -794,8 +910,6 @@
         <span class="lk-tlbox" id="lkTlBox"><span class="small" style="font-weight:600">Trend lines:</span>
           <span id="lkMaSet" class="row" style="gap:12px;flex-wrap:nowrap"></span></span>
         <input type="checkbox" id="lkCross" hidden>
-        <span class="seg lk-mode" id="lkMode" title="Formulas: the arrows the buy / sell formulas give (test and tune). Actual: what Bot Trader really did for this stock (read-only)">
-          <button data-m="fml">Formulas</button><button data-m="actual">Actual</button></span>
         <span class="small muted" id="lkFmlNow" style="margin-left:10px"></span></div>
       <div id="lkStack" style="position:relative">
       <div id="lkVline" hidden tabindex="0" title="Drag left or right to line up the price and RSI charts. Arrow keys move one bar (Shift = 10 bars). Double-click to jump to the latest bar.">
@@ -853,6 +967,89 @@
 </section>
 
 <!-- ================= BOT WATCH LIST (Bot Trader) ================= -->
+<section class="tab" id="tab-me" style="overflow:auto">
+  <div class="panel" id="mePwPanel" hidden>
+    <div class="row pc-head"><h2 style="margin:0">&#128273; Choose your own password</h2></div>
+    <p>You logged in with a temporary password. Choose your own before going on (at least 8 characters, letters and numbers).</p>
+    <div class="grid-form"><label class="f">New password <input id="mePw1" type="password" data-pw-eye autocomplete="new-password"></label>
+      <label class="f">Type it again <input id="mePw2" type="password" data-pw-eye autocomplete="new-password"></label></div>
+    <div class="row" style="margin-top:10px"><button id="mePwSave">Save password</button><span id="mePwStatus" class="status"></span></div>
+  </div>
+  <div id="meMain">
+  <div class="panel">
+    <div class="row me-head"><h2 style="margin:0">&#128200; <span id="meTitle">My Account</span></h2>
+      <span id="meTrading"></span>
+      <span class="small muted" id="meSub"></span>
+      <label class="small" id="meViewAs" hidden style="margin-left:auto">View user <select id="meUser"></select></label></div>
+    <div id="meConnect" hidden>
+      <p>Connect your Alpaca <b>paper</b> account to start. On app.alpaca.markets choose <b>Paper</b> at the top left, then API keys, and generate a pair (the secret is only shown once).</p>
+      <div class="grid-form"><label class="f">API key ID <input id="meKey" type="password" autocomplete="new-password" name="me-key" spellcheck="false" style="width:260px" placeholder="PK..."></label>
+        <label class="f">Secret key <input id="meSecret" type="password" autocomplete="new-password" name="me-secret" spellcheck="false" style="width:340px"></label>
+        <label class="c small" style="align-self:end"><input type="checkbox" id="meShowKeys"> show</label></div>
+      <div class="row" style="margin-top:10px"><button id="meConnectBtn">Test keys and connect</button><span id="meConnectStatus" class="status"></span></div>
+    </div>
+    <div id="meTabsWrap" hidden>
+      <div class="me-tabbar" id="meTabBar" role="tablist">
+        <button role="tab" data-pane="overview">&#128202; Account &amp; holdings</button>
+        <button role="tab" data-pane="closed">&#9989; Closed trades</button>
+        <button role="tab" data-pane="settings">&#9881;&#65039; Settings</button>
+        <button role="tab" data-pane="activity">&#128221; Activity <span class="me-badge" id="meActCount"></span></button>
+        <span class="me-tabtools"><button class="secondary small" id="meRefresh" title="Load the latest prices">&#10227;</button><span id="meStatus" class="status"></span></span>
+      </div>
+      <div class="me-pane" data-pane="overview" id="meOverview">
+        <div id="meAttention" hidden></div>
+        <div class="me-cards" id="meCards"></div>
+        <div class="row" style="margin:6px 0"><h3 style="margin:0">Open positions <span class="small muted">(only what the bot bought for you)</span></h3>
+          <button class="danger small" id="meSellAll" style="margin-left:auto" title="Sell every bot position at market and pause trading">Sell all</button></div>
+        <div style="overflow:auto"><table class="fml-test" id="meTabs"></table></div>
+        <div id="mePosCards"></div>
+        <button class="danger" id="meSellAll2" title="Sell every bot position at market and pause trading">Sell all</button>
+        <div class="small" id="meVerified" style="margin:6px 0"></div>
+        <div id="meReqs" class="small" style="margin:6px 0"></div>
+      </div>
+      <div class="me-pane" data-pane="closed" hidden>
+        <div class="row" style="margin:2px 0 6px"><h3 style="margin:0">Closed trades</h3>
+          <a class="small" id="meCsv" href="#" style="margin-left:auto">&#11015; Download CSV</a></div>
+        <div style="overflow:auto"><table class="fml-test" id="meClosed"></table></div>
+        <div id="meClosedList"></div>
+      </div>
+      <div class="me-pane" data-pane="settings" id="meSetPanel" hidden>
+        <div class="small muted" style="margin:0 0 6px">Saved for your account; the bot uses them from its next buy.</div>
+    <div class="grid-form" style="align-items:flex-start;gap:22px">
+      <div><b class="small">Trading</b><br>
+        <label class="c"><input type="radio" name="meOn" value="1"> On: buy when there's a signal and a free slot</label><br>
+        <label class="c"><input type="radio" name="meOn" value="0"> Paused: no new buys (open positions are still managed and sold)</label></div>
+      <div><b class="small">Money the bot uses</b><br>
+        <label class="c"><input type="radio" name="meMode" value="limit"> Only my limit: $ <input id="meLimit" type="number" min="50" step="100" style="width:110px"></label><br>
+        <label class="c"><input type="radio" name="meMode" value="all"> All the money in the Alpaca account</label>
+        <div class="small muted" style="max-width:420px">Each buy is one slot: the bot's money (its cash plus what its stocks are worth now) divided by your slots, so slots grow with gains and shrink with losses. With only my limit, the bot also keeps its own profits.</div></div>
+      <div><label class="f">Slots (stocks held at once) <select id="meSlots"></select></label></div>
+      <div><label class="f">Daily loss stop $ <input id="meLoss" type="number" min="0" step="50" placeholder="none" style="width:110px"></label>
+        <div class="small muted">No new buys for the rest of the day once the bot's own trades are down this much today (stocks you bought yourself don't count). It never sells anything.</div></div>
+      <div><label class="c"><input type="checkbox" id="meEarn"> Skip stocks near earnings (within 3 trading days)</label></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button id="meSave">Save settings</button><span id="meSaveStatus" class="status"></span></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0 0">
+    <div class="grid-form" style="margin-top:10px;align-items:flex-end">
+      <div><b class="small">Alpaca keys</b><div class="small" id="meKeyNow"></div></div>
+      <label class="f">New API key ID <input id="meKey2" type="password" autocomplete="new-password" name="me-key2" spellcheck="false" style="width:220px"></label>
+      <label class="f">New secret key <input id="meSecret2" type="password" autocomplete="new-password" name="me-secret2" spellcheck="false" style="width:300px"></label>
+      <button class="secondary" id="meKeysBtn">Test and replace keys</button><span id="meKeysStatus" class="status"></span></div>
+    <div class="grid-form" style="margin-top:12px;align-items:flex-end" id="mePwBox">
+      <div><b class="small">Password</b></div>
+      <label class="f">Current <input id="mePwOld" type="password" data-pw-eye autocomplete="current-password"></label>
+      <label class="f">New <input id="mePwNew" type="password" data-pw-eye autocomplete="new-password"></label>
+      <button class="secondary" id="mePwBtn">Change password</button><span id="mePwStatus2" class="status"></span></div>
+      </div>
+      <div class="me-pane" data-pane="activity" hidden>
+        <div class="small muted" style="margin:0 0 6px">Everything the bot did or decided for this account today, newest first.</div>
+        <div class="me-act" id="meAct"></div>
+      </div>
+    </div>
+  </div>
+  </div>
+</section>
+
 <section class="tab" id="tab-accounts" style="overflow:auto">
   <div class="panel">
     <div class="row sec-head sec-green"><h2 style="margin:0">&#128179; Trading accounts</h2>
@@ -869,7 +1066,8 @@
       <b>Disable</b> stops new buys and formula sells for it; its broker safety stops stay in place at Alpaca.
       <b>Remove</b>: an account with no trades is deleted; one with trades is archived (disabled, keys erased) so its record stays. An account with open positions or orders can't be removed.
       Keys are stored encrypted with BOT_SECRET_KEY in bot_trader\config\.env and are never shown again, only their last 4 characters.
-      Typed keys are only accepted on this PC itself (http://127.0.0.1:8770), not from other computers on the network. Every change is written to Bot Trader's event log.</p>
+      Keys can be typed by any logged-in admin or user; Stock Hub has no HTTPS yet, so on the home network they travel unencrypted (fine for paper keys while testing). Every change is written to Bot Trader's event log.
+      <b>Trading</b> on / paused and <b>slots</b>: each user sets their own on My Account; the admin can change them with Edit.</p>
   </div>
   <div class="panel">
     <div class="row timer-head"><h2 style="margin:0">&#128101; Users</h2>
@@ -937,6 +1135,26 @@
 </section>
 
 <!-- ================= REPLAY (Bot Trader back tester) ================= -->
+<section class="tab" id="tab-fmlrank">
+  <div class="panel">
+    <div class="row">
+      <h2 style="margin:0">Formula Ranking</h2>
+      <span class="small muted">How often each buy and sell formula was picked for a stock sent to the Bot Trader (by a scan, by hand, or hand-picked on the Bot Watch List).</span>
+    </div>
+    <div class="row" style="margin-top:8px" id="frForm">
+      <label class="f">Time frame<select id="frRange">
+        <option value="today">Today</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option>
+        <option value="90">Last 90 days</option><option value="ytd">This year</option><option value="all">All time</option><option value="custom">Custom dates</option></select></label>
+      <label class="f frCustom" hidden>From<input id="frFrom" type="date"></label>
+      <label class="f frCustom" hidden>To<input id="frTo" type="date"></label>
+      <label class="f">Side<span class="seg" id="frSide"><button type="button" data-side="buy">Buys</button><button type="button" data-side="sell">Sells</button><button type="button" data-side="both">Both</button></span></label>
+      <label class="c" title="Also list the formulas that weren't picked at all in this time frame (0)"><input type="checkbox" id="frZero"> Show formulas with 0 picks</label>
+      <span class="small muted" id="frNote"></span>
+    </div>
+  </div>
+  <div class="panel"><div id="frTable"></div></div>
+</section>
+
 <section class="tab fill" id="tab-replay">
   <div class="panel">
     <div class="row">
@@ -1117,6 +1335,7 @@ async function api(path, opts = {}) {
   catch (e) { throw new Error("Can't reach stock_hub.py. Is it running? (python stock_hub.py)"); }
   let data;
   try { data = await res.json(); } catch (e) { data = {}; }
+  if (res.status === 401 && data.login) { location.href = "/login"; throw new Error("Please log in"); }
   if (!res.ok) throw new Error(data.error || `server error ${res.status}`);
   return data;
 }
@@ -1177,7 +1396,7 @@ document.addEventListener("click", e => {
   const t = e.target.closest(".toslink");
   // from the Bot Watch List and its Signal calendar the Graph opens in Actual mode (what Bot Trader really did)
   const modeFor = el => el.closest("#calBody, #calTip") ? (typeof BotList !== "undefined" && BotList.calMode === "fml" ? "fml" : "actual")
-    : el.closest("#blTable") ? "actual" : null;
+    : el.closest("#blTable, #meTabs, #mePosCards") ? "actual" : null;
   if (t) { e.preventDefault(); e.stopPropagation(); if (settings().tos) openTos(t.dataset.sym); else Lookup.open(t.dataset.sym, modeFor(t)); return; }
   const l = e.target.closest(".lk");
   if (l) { e.preventDefault(); e.stopPropagation(); const md = modeFor(l); if (l.closest("#modal") && $("modal").open) $("modal").close(); Lookup.open(l.dataset.sym, md); }
@@ -1253,7 +1472,7 @@ const BTN_ICON = {
 // collapsing hides everything in the panel below the header row. Remembered per section in this browser.
 function initSecFold() {
   document.querySelectorAll(".row.sec-head, .row.pc-head, .row.timer-head").forEach(h => {
-    if (h.querySelector(".sec-fold")) return;
+    if (h.querySelector(".sec-fold") || h.closest("#tab-me")) return;          // My Account uses tabs, not folding
     const p = h.parentElement, name = (h.querySelector("h2")?.textContent || "").replace(/[^A-Za-z ]/g, "").trim();
     const b = document.createElement("button"); b.type = "button"; b.className = "sec-fold";
     b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
@@ -1663,15 +1882,20 @@ const TAB_HOOKS = {};
 // icons for the two main menus: a magnifier over a chart (Researcher), a rising chart with an arrow (Trader)
 const MENU_ICON = {
   research: `<svg class="mi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/><path d="M7.5 12.2l2-2.2 1.8 1.4 2.2-2.6"/></svg>`,
+  admin: `<svg class="mi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><circle cx="12" cy="10" r="2.5"/><path d="M8.5 16c.8-1.7 2-2.5 3.5-2.5s2.7.8 3.5 2.5"/></svg>`,
   trader: `<svg class="mi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-8"/><path d="M15 6h5v5"/></svg>`,
 };
 function showTab(name) {
+  if (window.WHO && WHO.role !== "admin") name = "me";            // a user's only page
   if (!$("tab-" + name) || document.querySelector(`#tabs button[data-tab="${name}"]`)?.hidden) name = "account";   // hidden tabs open Account
   $$("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
   const tb = document.querySelector(`#tabs button.tool-tab[data-tab="${name}"]`);      // a tab from a drop-down menu: show which one
-  const inTrader = !!tb && tb.classList.contains("trader-tab");
-  $("researchBtn").classList.toggle("active", !!tb && !inTrader);
-  $("researchBtn").innerHTML = MENU_ICON.research + `<span class="mt">Research</span>` + (tb && !inTrader ? `<span class="ms"> &middot; ${esc(tb.dataset.label || tb.textContent)}</span>` : "") + " &#9662;";
+  const inTrader = !!tb && tb.classList.contains("trader-tab"), inAdmin = !!tb && tb.classList.contains("admin-tab");
+  const inResearch = !!tb && !inTrader && !inAdmin;
+  $("researchBtn").classList.toggle("active", inResearch);
+  $("researchBtn").innerHTML = MENU_ICON.research + `<span class="mt">Research</span>` + (inResearch ? `<span class="ms"> &middot; ${esc(tb.dataset.label || tb.textContent)}</span>` : "") + " &#9662;";
+  $("adminBtn").classList.toggle("active", inAdmin);
+  $("adminBtn").innerHTML = MENU_ICON.admin + `<span class="mt">Admin</span>` + (inAdmin ? `<span class="ms"> &middot; ${esc(tb.dataset.label || tb.textContent)}</span>` : "") + " &#9662;";
   $("traderBtn").classList.toggle("active", inTrader);
   $("traderBtn").innerHTML = MENU_ICON.trader + `<span class="mt">Trader</span>` + (inTrader ? `<span class="ms"> &middot; ${esc(tb.dataset.label || tb.textContent)}</span>` : "") + " &#9662;";
   $$("section.tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + name));
@@ -1684,7 +1908,7 @@ function showTab(name) {
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) showTab(b.dataset.tab); });
 $("researchBtn").onclick = e => {
   e.stopPropagation();
-  const tabs = $$("#tabs button.tool-tab:not(.trader-tab)").filter(b => !b.hidden).map(b => ({label: b.dataset.label || b.textContent, fn: () => showTab(b.dataset.tab)}));
+  const tabs = $$("#tabs button.tool-tab:not(.trader-tab):not(.admin-tab)").filter(b => !b.hidden).map(b => ({label: b.dataset.label || b.textContent, fn: () => showTab(b.dataset.tab)}));
   popMenu($("researchBtn"), [tabs[0], "-", ...tabs.slice(1), "-",
     {label: "Options \u2197 (opens in a new tab)", fn: () => window.open("/options", "_blank")},
     {label: "News \u2197 (opens in a new tab)", fn: () => window.open("/news", "_blank")}]);
@@ -1692,10 +1916,12 @@ $("researchBtn").onclick = e => {
 };
 $("traderBtn").onclick = e => {
   e.stopPropagation();
-  const items = [];
-  $$("#tabs button.trader-tab").forEach(b => { if (b.dataset.tab === "accounts") items.push("-");      // a line above Accounts
-    items.push({label: b.dataset.label || b.textContent, fn: () => showTab(b.dataset.tab)}); });
-  popMenu($("traderBtn"), items);
+  popMenu($("traderBtn"), $$("#tabs button.trader-tab").map(b => ({label: b.dataset.label || b.textContent, fn: () => showTab(b.dataset.tab)})));
+  if (openMenu) openMenu.classList.add("tools-menu");
+};
+$("adminBtn").onclick = e => {
+  e.stopPropagation();
+  popMenu($("adminBtn"), $$("#tabs button.admin-tab").map(b => ({label: b.dataset.label || b.textContent, fn: () => showTab(b.dataset.tab)})));
   if (openMenu) openMenu.classList.add("tools-menu");
 };
 
@@ -1714,13 +1940,85 @@ async function refreshStatus() {
   } catch (e) { p.className = "pill err"; p.textContent = "Server not running"; p.title = e.message; }
 }
 
+// =====================================================================
+//  Actions on signal hits (Settings): play a sound when the Watcher fires a live buy or sell signal
+// =====================================================================
+// a file dropped on a pop-up but outside a drop box must not make the browser open it (and leave the app)
+["dragover", "drop"].forEach(ev => document.addEventListener(ev, e => {
+  if (e.target.closest && e.target.closest("#modal") && [...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault();
+}));
+const SigAlert = {
+  cfg(sd) { return Object.assign({on: false, name: "", data: ""}, store.get("sigsound:" + sd, {})); },
+  save(sd, c) { try { localStorage.setItem("hub:sigsound:" + sd, JSON.stringify(c)); return true; } catch (e) { return false; } },
+  vol() { return +store.get("sigsound:vol", 80); },
+  anyOn() { return this.cfg("buy").on || this.cfg("sell").on; },
+  // no MP3 chosen: a short two-note tone, rising for a buy and falling for a sell
+  beep(sd) {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    const ctx = this.ctx || (this.ctx = new C()); if (ctx.state === "suspended") ctx.resume();
+    const v = Math.max(0.0002, this.vol() / 100 * 0.35);
+    (sd === "buy" ? [660, 880] : [660, 440]).forEach((hz, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + 0.02 + i * 0.2;
+      o.type = "sine"; o.frequency.value = hz;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.2);
+    });
+  },
+  play(sd) {
+    const c = this.cfg(sd);
+    if (!c.data) return this.beep(sd);
+    const a = new Audio(c.data); a.volume = this.vol() / 100;
+    a.play().catch(() => this.beep(sd));
+  },
+  // every 15 s: any new live signals? (only ones from the last 10 minutes; one sound per side per check,
+  // and the last id is shared by every open tab of this app, so two tabs don't both play it)
+  async poll() {
+    if (!this.anyOn() || (window.WHO && WHO.role !== "admin")) { this.started = false; return; }
+    if (!this.started) { const r = await api("/api/bt/signals_new?after=0"); store.set("sigsound:lastId", r.last_id); this.started = true; return; }
+    const last = +store.get("sigsound:lastId", 0);
+    const r = await api("/api/bt/signals_new?after=" + last);
+    if (+store.get("sigsound:lastId", 0) !== last) return;          // another tab handled this one
+    store.set("sigsound:lastId", Math.max(last, r.last_id));
+    const sides = ["buy", "sell"].filter(sd => this.cfg(sd).on && (r.signals || []).some(s => s.side === sd));
+    sides.forEach((sd, i) => setTimeout(() => this.play(sd), i * 1500));
+  },
+  start() { if (this.timer) return; this.timer = setInterval(() => this.poll().catch(() => {}), 15000); this.poll().catch(() => {}); },
+  // a picked or dropped sound file replaces the old one for that side
+  useFile(sd, f, upd) {
+    if (!(f.type.startsWith("audio/") || /\.(mp3|wav|ogg|m4a)$/i.test(f.name))) return alert(`${f.name} isn't a sound file. Drop an MP3 (or WAV, OGG, M4A).`);
+    if (f.size > 3 * 1024 * 1024) return alert(`${f.name} is ${(f.size / 1048576).toFixed(1)} MB. Please pick a short clip of 3 MB or less.`);
+    const rd = new FileReader();
+    rd.onload = () => {
+      const c = Object.assign(this.cfg(sd), {name: f.name, data: rd.result});
+      if (!this.save(sd, c)) return alert("This browser has no room left to keep that clip. Try a shorter one.");
+      upd(c); this.play(sd); toast(`${sd === "buy" ? "Buy" : "Sell"} sound: ${f.name}`);
+    };
+    rd.readAsDataURL(f);
+  },
+  wire() {
+    for (const sd of ["buy", "sell"]) {
+      const upd = c => { this.save(sd, c); $(`sig_${sd}_name`).textContent = c.name || "generic tone"; $(`sig_${sd}_clear`).disabled = !c.name; };
+      $(`sig_${sd}_on`).onchange = e => { upd(Object.assign(this.cfg(sd), {on: e.target.checked})); this.started = false; this.start(); };
+      $(`sig_${sd}_test`).onclick = () => this.play(sd);
+      $(`sig_${sd}_pick`).onclick = () => $(`sig_${sd}_file`).click();
+      $(`sig_${sd}_clear`).onclick = () => upd(Object.assign(this.cfg(sd), {name: "", data: ""}));
+      $(`sig_${sd}_file`).onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) this.useFile(sd, f, upd); };
+      const row = $(`sig_${sd}_row`);
+      row.ondragover = e => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; row.classList.add("over"); };
+      row.ondragleave = e => { if (!row.contains(e.relatedTarget)) row.classList.remove("over"); };
+      row.ondrop = e => { e.preventDefault(); row.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) this.useFile(sd, f, upd); };
+    }
+    $("sigVol").oninput = e => { store.set("sigsound:vol", +e.target.value); $("sigVolV").textContent = e.target.value + "%"; };
+  }
+};
+
 $("setBtn").onclick = () => {
   const s = settings();
   modal("Settings", `
-    <h3>Appearance</h3>
+    <h3 class="set-h">Appearance</h3>
     <p><button class="secondary" id="setTheme">${isDark() ? "&#9728;&#xFE0E; Switch to light mode" : "&#9790;&#xFE0E; Switch to dark mode"}</button>
       <span class="small muted" style="margin-left:8px">Changes right away and is remembered in this browser.</span></p>
-    <h3>Graph settings</h3>
+    <h3 class="set-h">Graph settings</h3>
     <div class="small muted" style="margin:-4px 0 6px">These apply straight away and are remembered in this browser.</div>
     <div style="margin:2px 0 6px"><b class="small">Buy / sell formula details above the chart</b><br>
       <label class="c"><input type="radio" name="setFmlDet" value="1" ${store.get("lookup:fmlDetails", true) ? "checked" : ""}> Show: the formula names and all their values <span class="small muted">(e.g. vol-bars-3m (1 bars, 6 bars, 10%, 15 min))</span></label><br>
@@ -1730,24 +2028,46 @@ $("setBtn").onclick = () => {
       <span class="small muted">(off = use the chart's own 5-, 15- or 30-minute bars, for testing day-trading rules)</span></label><br>
     <label class="c"><input type="checkbox" id="setLkClose" ${store.get("lookup:closeFills", false) ? "checked" : ""}> Stop sells fill at the close of the day the stop is hit (more cautious)
       <span class="small muted">(off = at the stop price, or the open if it gapped below; in a fast crash a real stop can fill much lower)</span></label>
-    <h3>SEC name and email (needed for insider data)</h3>
+    <div style="margin:8px 0 2px"><b class="small">Refreshing the chart</b><br>
+      <label class="c" title="Only while the Graph page is showing and the window is visible"><input type="checkbox" id="setLkAuto" ${store.get("lookup:autoRefresh", false) ? "checked" : ""}> Refresh the chart by itself every
+        <input id="setLkAutoSecs" type="number" min="10" max="3600" step="5" style="width:70px" value="${store.get("lookup:autoSecs", 60)}"> seconds</label>
+      <span class="small muted">(at least 10; only while the Graph page is showing. The &#10227; Refresh button on the chart still loads the latest bars at any time.)</span></div>
+    <h3 class="set-h">Actions on signal hits</h3>
+    <div class="small muted" style="margin:-4px 0 6px">What this computer does when the Watcher fires a live buy or sell signal. Works while this app is open in a browser
+      on this computer (any page), checking every 15 seconds. Applies straight away and is remembered in this browser only.</div>
+    ${["buy", "sell"].map(sd => { const c = SigAlert.cfg(sd), L = sd === "buy" ? "buy" : "sell"; return `
+    <div class="sig-drop" id="sig_${sd}_row" title="Drop a sound file here to use it for ${L} signals"><label class="c"><input type="checkbox" id="sig_${sd}_on" ${c.on ? "checked" : ""}> Play a sound on a <b>${L}</b> signal</label><br>
+      <span style="margin-left:22px" class="small">Sound: <b id="sig_${sd}_name">${c.name ? esc(c.name) : "generic tone"}</b></span>
+      <button class="secondary small" id="sig_${sd}_pick" style="margin-left:8px" title="Pick an MP3 file on this computer (up to 3 MB)">Choose MP3&hellip;</button><input type="file" id="sig_${sd}_file" accept=".mp3,.wav,.ogg,.m4a,audio/*" style="display:none">
+      <button class="secondary small" id="sig_${sd}_clear" ${c.name ? "" : "disabled"} title="Go back to the generic tone">Use the tone</button>
+      <button class="secondary small" id="sig_${sd}_test" title="Play it now">&#9654; Test</button>
+      <div class="small muted" style="margin-left:22px">or drag a sound file (MP3) onto this box to replace it</div></div>`; }).join("")}
+    <label class="c" style="margin-left:0">Volume <input type="range" id="sigVol" min="0" max="100" step="5" value="${SigAlert.vol()}" style="vertical-align:middle"> <span id="sigVolV">${SigAlert.vol()}%</span></label>
+    <h3 class="set-h">SEC name and email (needed for insider data)</h3>
     <p>The SEC asks every program that downloads filings to identify itself. ${window.SERVER && window.SERVER.sec_user_agent ? "<b>SEC_USER_AGENT is already set on this computer</b>, so you can leave this empty." : "SEC_USER_AGENT isn't set on this computer, so enter it here."}</p>
     <input id="setUA" type="text" style="width:100%" placeholder="Your Name you@example.com" value="${esc(s.ua)}">
-    <h3>Clicking a ticker</h3>
+    <h3 class="set-h">Clicking a ticker</h3>
     <label class="c"><input type="radio" name="setTos" value="1" ${s.tos ? "checked" : ""}> Opens the chart in thinkorswim (the &#128269; next to it opens Ticker Lookup)</label><br>
     <label class="c"><input type="radio" name="setTos" value="0" ${s.tos ? "" : "checked"}> Opens Ticker Lookup in this app</label>
-    <h3>Tables</h3>
+    <h3 class="set-h">Tables</h3>
     <label class="c">Rows to show before "Show more" <input id="setPage" type="number" value="${s.pageSize}" min="50" step="50"></label>
-    <h3>Saved settings</h3>
+    <h3 class="set-h">Saved settings</h3>
     <p>Layouts, watchlists and defaults are saved in this browser. <button class="danger small" id="setReset">Reset every table layout</button></p>
     <div style="margin-top:14px"><button id="setSave">Save settings</button></div>`);
   document.querySelectorAll("input[name=setFmlDet]").forEach(r => r.onchange = () => {
     store.set("lookup:fmlDetails", document.querySelector("input[name=setFmlDet]:checked").value === "1");
     if (typeof Lookup !== "undefined" && Lookup.data) Lookup.chart();
   });
+  const autoSet = () => {
+    const v = Math.max(10, Math.min(3600, Math.round(+$("setLkAutoSecs").value || 60)));   // at least 10 s: Alpaca limits requests
+    $("setLkAutoSecs").value = v; store.set("lookup:autoSecs", v); store.set("lookup:autoRefresh", $("setLkAuto").checked);
+    if (typeof Lookup !== "undefined" && Lookup.ready) Lookup.scheduleAuto();
+  };
+  $("setLkAuto").onchange = autoSet; $("setLkAutoSecs").onchange = autoSet;
   $("setLkClose").onchange = e => { store.set("lookup:closeFills", e.target.checked); if (typeof Lookup !== "undefined" && Lookup.data) Lookup.chart(); };
   $("setLkDaily").onchange = e => { store.set("lookup:dailySignals", e.target.checked); if (typeof Lookup !== "undefined" && Lookup.data) Lookup.chart(); };
   $("setLkStars").onchange = e => { store.set("lookup:showStars", e.target.checked); if (typeof Lookup !== "undefined" && Lookup.data) Lookup.drawStars(); };
+  SigAlert.wire();
   $("setTheme").onclick = () => {
     setTheme(!isDark());
     $("setTheme").innerHTML = isDark() ? "&#9728;&#xFE0E; Switch to light mode" : "&#9790;&#xFE0E; Switch to dark mode";
@@ -1884,7 +2204,8 @@ function drawChart(cv, o) {
     });
   }
   const priceV = o.lines.length ? o.lines[o.lines.length - 1].v : [];   // the price line is always drawn last
-  const fillLabels = [];
+  const fillLabels = [], hits = [];
+  if (cv._geo) cv._geo.hits = hits;
   for (const m of o.markers || []) {            // buy / sell arrows: tip touching the price line, green from below, red from above
     const ck = cs && cs[m.i], pv = priceV[m.i], px = x(m.i), s = 7, gap = m.hollow ? 26 : 1;   // signals sit beyond a fill's arrow
     // with candles, buy arrows point at the candle's low and sell arrows at its high, so they don't cover it
@@ -1902,6 +2223,8 @@ function drawChart(cv, o) {
     if (m.up) { g.moveTo(px, py + gap); g.lineTo(px - s, py + gap + s * 1.6); g.lineTo(px - s * .4, py + gap + s * 1.6); g.lineTo(px - s * .4, py + gap + s * 2.8); g.lineTo(px + s * .4, py + gap + s * 2.8); g.lineTo(px + s * .4, py + gap + s * 1.6); g.lineTo(px + s, py + gap + s * 1.6); }
     else { g.moveTo(px, py - gap); g.lineTo(px - s, py - gap - s * 1.6); g.lineTo(px - s * .4, py - gap - s * 1.6); g.lineTo(px - s * .4, py - gap - s * 2.8); g.lineTo(px + s * .4, py - gap - s * 2.8); g.lineTo(px + s * .4, py - gap - s * 1.6); g.lineTo(px + s, py - gap - s * 1.6); }
     g.closePath(); g.fill(); g.stroke();
+    const y1 = m.up ? py + gap : py - gap - s * 2.8, y2 = m.up ? py + gap + s * 2.8 : py - gap;
+    if (m.tip || m.lbl || m.t) hits.push({x1: px - s - 3, x2: px + s + 3, y1: y1 - 3, y2: y2 + 3, m});
   }
   g.globalAlpha = 1;
   for (const f of fillLabels) {                 // labels last, so arrows and lines never cover them
@@ -1914,8 +2237,17 @@ function drawChart(cv, o) {
 }
 const emaSeries = (v, n) => { const k = 2 / (n + 1); let e = null; return v.map((x, i) => {
   if (i + 1 < n) return null; if (e === null) { e = v.slice(0, n).reduce((a, b) => a + b, 0) / n; return e; } e = x * k + e * (1 - k); return e; }); };
-const MA_COLORS = ["#2e6db4", "#e07b00"];
-const MA_DEFAULT = [{t: "SMA", n: 50}, {t: "SMA", n: 200}];
+// an order's status in plain words: a stop that is open at Alpaca is "waiting", not "new"
+function orderStatusText(o) {
+  const open = ["new", "accepted", "pending_new", "held", "accepted_for_bidding", "calculated", "partially_filled"];
+  if (o.purpose === "safety_stop" && open.includes(o.status))
+    return `<span title="Alpaca's status: ${esc(o.status)}. The stop is active at Alpaca and sells only if the price falls to it.">waiting (active at Alpaca)</span>`;
+  if (open.includes(o.status)) return `<span title="Alpaca's status: ${esc(o.status)}">waiting to fill</span>`;
+  return esc(o.status === "canceled" ? "cancelled" : o.status);
+}
+const MA_COLORS = ["#2e6db4", "#e07b00", "#a83fd6"];
+// lines 1 and 2 also drive the formulas (fast / slow); line 3 is for looking only. on = drawn on the chart
+const MA_DEFAULT = [{t: "SMA", n: 50, on: true}, {t: "SMA", n: 200, on: true}, {t: "SMA", n: 200, on: true}];
 function rsiSeries(closes, n) {             // Wilder's RSI, null until enough data
   const out = closes.map(() => null);
   if (closes.length <= n) return out;
@@ -3130,13 +3462,7 @@ const Lookup = {
     if (this.ready) return; this.ready = true;
     $("lkGo").onclick = () => this.load($("lkSym").value);
     $("lkRefresh").onclick = () => this.refresh();
-    $("lkAuto").checked = store.get("lookup:autoRefresh", false);
-    $("lkAutoSecs").value = store.get("lookup:autoSecs", 60);
-    $("lkAuto").onchange = () => { store.set("lookup:autoRefresh", $("lkAuto").checked); this.scheduleAuto(); };
-    $("lkAutoSecs").onchange = () => {
-      const v = Math.max(10, Math.min(3600, Math.round(+$("lkAutoSecs").value || 60)));   // at least 10 s: Alpaca limits requests
-      $("lkAutoSecs").value = v; store.set("lookup:autoSecs", v); this.scheduleAuto();
-    };
+    this.scheduleAuto();                  // auto-refresh is set in Settings > Graph settings
     document.addEventListener("visibilitychange", () => this.scheduleAuto());
     $("lkSym").addEventListener("keydown", e => { if (e.key === "Enter") this.load($("lkSym").value); });
     this.initPline();
@@ -3201,8 +3527,8 @@ const Lookup = {
     this.drawMaSet();
     $("lkMaSet").addEventListener("change", () => {
       const ma = $$("#lkMaSet .maset").map(el => {
-        let n = parseInt(el.querySelector("input").value); if (isNaN(n) || n < 2) n = ""; if (n > 500) n = 500;
-        return {t: el.querySelector("select").value, n};
+        let n = parseInt(el.querySelector("input.ma-n").value); if (isNaN(n) || n < 2) n = ""; if (n > 500) n = 500;
+        return {t: el.querySelector("select").value, n, on: el.querySelector("input.ma-on").checked};
       });
       store.set("lookup:ma", ma); this.drawMaSet(); this.chart();
     });
@@ -3279,7 +3605,7 @@ const Lookup = {
     for (const s of a.signals || []) {
       const hint = /^\d{4}-\d\d-\d\d/.test(String(s.bar_time)) ? String(s.bar_time).slice(0, 10) : null;
       const i = this.actIndex(vis, daily, s.created_at, daily ? hint : null);
-      if (i >= 0) out.push({i, up: s.side === "buy", hollow: true, px: null, sig: s, tip: `${s.side === "buy" ? "Buy" : "Sell"} signal ${s.price != null ? money(s.price) : ""} (${s.formula || "?"}) · ${stTxt[s.status] || s.status}`});
+      if (i >= 0) out.push({i, up: s.side === "buy", hollow: true, px: null, sig: s, tip: `${s.side === "buy" ? "Buy" : "Sell"} signal ${s.price != null ? money(s.price) : ""} (${s.formula || "?"}) · ${stTxt[s.status] || s.status}` + (s.why ? `\nWhy: ${s.why}` : "")});
     }
     for (const p of a.positions || []) {
       const i = this.actIndex(vis, daily, p.entry_time);
@@ -3315,21 +3641,48 @@ const Lookup = {
     const a = this.act || {}, sym = this.data ? this.data.symbol : "", m0 = v => v == null ? "" : (v < 0 ? "-$" : "$") + Math.abs(v).toFixed(2);
     const dt = iso => iso ? new Date(iso).toLocaleString([], {month: "2-digit", day: "2-digit", year: "2-digit", hour: "numeric", minute: "2-digit"}) : "";
     const stTxt = {done: "traded", ignored: "skipped by the Trader", new: "waiting", processing: "being traded"};
-    const pos = (a.positions || []).map(p => `<tr><td>${dt(p.entry_time)}</td><td class="num">${+(+p.qty).toFixed(4)}</td><td class="num">${money(p.entry_price)}</td>
-      <td>${p.exit_time ? dt(p.exit_time) : "<i>still open</i>"}</td><td class="num">${p.exit_price != null ? money(p.exit_price) : ""}</td>
-      <td class="num ${p.realized_pl > 0 ? "pos" : p.realized_pl < 0 ? "neg" : ""}"><b>${m0(p.realized_pl)}</b></td><td class="small">${esc(p.exit_reason || "")}</td></tr>`).join("");
+    // the total so far: every finished trade's P/L, plus the open ones at the latest price on the chart
+    const last = this.data && this.data.bars.length ? +this.data.bars[this.data.bars.length - 1].c : null;
+    const openPl = p => p.status !== "closed" && last != null ? (last - +p.entry_price) * +p.qty : null;
+    const allPos = a.positions || [], realized = allPos.filter(p => p.status === "closed").reduce((t, p) => t + (+p.realized_pl || 0), 0);
+    const unreal = allPos.reduce((t, p) => t + (openPl(p) || 0), 0), total = realized + unreal, nOpen = allPos.filter(p => p.status !== "closed").length;
+    const cls = v => v > 0 ? "pos" : v < 0 ? "neg" : "";
+    const sgn = v => (v > 0 ? "+" : v < 0 ? "-" : "") + "$" + Math.abs(v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const cost = allPos.reduce((t, p) => t + +p.entry_price * +p.qty, 0);
+    // how long it has been held: the open position since it was bought (else the last trade, bought to sold)
+    const days = (a0, b0) => Math.max(0, Math.floor((new Date(b0) - new Date(a0)) / 864e5));
+    const openP = allPos.filter(p => p.status !== "closed").sort((x, y) => String(x.entry_time).localeCompare(String(y.entry_time)))[0];
+    const lastP = allPos.filter(p => p.status === "closed" && p.exit_time).sort((x, y) => String(y.exit_time).localeCompare(String(x.exit_time)))[0];
+    const held = openP ? {n: days(openP.entry_time, Date.now()), note: `since ${dt(openP.entry_time)}`}
+      : lastP ? {n: days(lastP.entry_time, lastP.exit_time), note: "last trade, bought to sold"} : null;
+    const heldBox = held ? `<div class="act-held"><div class="small muted">${openP ? "Held for" : "Was held for"}</div>
+        <div class="act-days">${held.n} day${held.n === 1 ? "" : "s"}</div><div class="small muted">${esc(held.note)}</div></div>` : "";
+    const head = allPos.length ? `<div class="act-total">${heldBox}<div class="small muted">Profit / loss so far on ${esc(sym)}</div>
+        <div class="act-big ${cls(total)}">${sgn(total)}${cost ? ` <span class="act-pct">(${total >= 0 ? "+" : ""}${(total / cost * 100).toFixed(2)}%)</span>` : ""}</div>
+        <div class="small">${allPos.length - nOpen ? `<span class="${cls(realized)}">${sgn(realized)}</span> realized on ${allPos.length - nOpen} finished trade${allPos.length - nOpen === 1 ? "" : "s"}` : "No finished trades yet"}${nOpen ? ` &middot; <span class="${cls(unreal)}">${sgn(unreal)}</span> on ${nOpen} open at ${last != null ? money(last) : "?"} (the chart's latest price)` : ""}</div></div>` : "";
+    const pos = allPos.map(p => `<tr><td>${dt(p.entry_time)}</td><td class="num">${+(+p.qty).toFixed(4)}</td><td class="num">${money(p.entry_price)}</td>
+      <td>${p.exit_time ? dt(p.exit_time) : "<i>still open</i>"}</td><td class="num">${p.exit_price != null ? money(p.exit_price)
+        : last != null ? `<i class="muted" title="Not sold yet: the chart's latest price">now ${money(last)}</i>` : ""}</td>
+      ${p.status === "closed" ? `<td class="num ${cls(p.realized_pl)}"><b>${m0(p.realized_pl)}</b></td>`
+        : `<td class="num ${cls(openPl(p))}" title="Not sold yet: at the chart's latest price"><i>${openPl(p) == null ? "" : sgn(openPl(p)) + " now"}</i></td>`}<td class="small">${esc(p.exit_reason || "")}</td></tr>`).join("");
     const sig = (a.signals || []).slice().reverse().map(s => `<tr><td>${dt(s.created_at)}</td><td class="${s.side === "buy" ? "pos" : "neg"}"><b>${s.side === "buy" ? "&#9650; Buy" : "&#9660; Sell"}</b></td>
       <td class="num">${s.price != null ? money(s.price) : ""}</td><td>${esc(s.formula || "")}</td><td>${esc(stTxt[s.status] || s.status)}</td></tr>`).join("");
     const ord = (a.orders || []).slice().reverse().map(o => `<tr><td>${dt(o.created_at || o.submitted_at)}</td><td>${esc(o.side)} ${esc(o.purpose)}</td><td class="num">${o.qty != null ? +(+o.qty).toFixed(4) : ""}</td>
-      <td>${esc(o.order_type)}${o.limit_price != null ? " " + money(o.limit_price) : ""}</td><td>${esc(o.status)}</td><td class="num">${o.filled_avg_price != null ? money(o.filled_avg_price) : ""}</td>
+      <td>${esc(o.order_type)}${o.limit_price != null ? " " + money(o.limit_price) : ""}</td><td>${orderStatusText(o)}</td><td class="num">${o.filled_avg_price != null ? money(o.filled_avg_price) : ""}</td>
       <td class="small neg">${esc(o.error || "")}</td></tr>`).join("");
     const tbl = (head, rows, empty) => rows ? `<div class="dt" style="overflow:auto;max-height:34vh"><table class="fml-test" style="width:100%"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="small muted">${empty}</p>`;
     modal(`Actual: what Bot Trader really did for ${sym}`, `
-      ${a.err ? `<p class="neg">${esc(a.err)}</p>` : ""}
-      <h3>Trades (positions)</h3>${tbl("<th>Bought</th><th class='num'>Shares</th><th class='num'>Price</th><th>Sold</th><th class='num'>Price</th><th class='num'>Won / lost</th><th>Why it sold</th>", pos, "No trades on record for this stock.")}
+      ${a.err ? `<p class="neg">${esc(a.err)}</p>` : ""}${head}
+      <h3>Trades (positions)</h3>${tbl("<th>Bought</th><th class='num'>Shares</th><th class='num'>Buy price</th><th>Sold</th><th class='num'>Sell price</th><th class='num'>Won / lost</th><th>Why it sold</th>", pos, "No trades on record for this stock.")}
       <h3>Orders</h3>${tbl("<th>When</th><th>What</th><th class='num'>Qty</th><th>Type</th><th>Status</th><th class='num'>Filled at</th><th>Error</th>", ord, "No orders on record for this stock.")}
       <h3>Watcher signals</h3>${tbl("<th>When</th><th>Signal</th><th class='num'>Price</th><th>Formula</th><th>What happened</th>", sig, "No signals on record for this stock.")}
       <p class="small muted">Read-only, from Bot Trader's database (paper trading). Times are your computer's time.</p>`);
+    if (allPos.length) {                     // in the title: is a position still open?
+      const tag = document.createElement("span"); tag.className = "act-state " + (nOpen ? "open" : "closed");
+      tag.textContent = nOpen ? "OPEN" : "CLOSED";
+      tag.title = nOpen ? "The bot still holds this stock" : "Every bot trade in this stock is finished";
+      $("mTitle").append(" ", tag);
+    }
     modalMaxButton();
   },
   async loadBotPair(sym) {
@@ -3359,14 +3712,16 @@ const Lookup = {
   // "Refresh": the latest data for the stock on screen, keeping everything else as it is
   async refresh() {
     if (!this.data || this.refreshing) return;
-    this.refreshing = true; $("lkRefresh").disabled = true;
+    this.refreshing = true; $("lkRefresh").disabled = true; $("lkRefresh").classList.add("spin");
     try { await this.load(this.data.symbol, {refresh: true}); }
-    finally { this.refreshing = false; $("lkRefresh").disabled = false; this.scheduleAuto(); }
+    finally { this.refreshing = false; $("lkRefresh").disabled = false; $("lkRefresh").classList.remove("spin"); this.scheduleAuto(); }
   },
   scheduleAuto() {                        // auto-refresh: only while ticked, a stock is loaded, this tab shows and the window is visible
     clearTimeout(this.autoT);
-    if (!$("lkAuto").checked) return;
-    const secs = Math.max(10, +$("lkAutoSecs").value || 60);
+    const on = store.get("lookup:autoRefresh", false), secs = Math.max(10, +store.get("lookup:autoSecs", 60) || 60);
+    if ($("lkAutoNote")) $("lkAutoNote").textContent = on ? `Auto-refresh every ${secs} s (Settings > Graph settings).` : "Auto-refresh is off (Settings > Graph settings).";
+    this.refTitle();
+    if (!on) return;
     this.autoT = setTimeout(() => {
       if (this.data && !document.hidden && $("tab-lookup").classList.contains("active")) this.refresh();
       else this.scheduleAuto();
@@ -3387,7 +3742,8 @@ const Lookup = {
     if (!again) this.pan = 0;
     this.data = fresh; this.intra = {};                                     // the intraday charts reload too
     $("lkStatus").textContent = "";
-    $("lkUpdated").textContent = "Updated " + new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit", second: "2-digit"});
+    $("lkUpdated").textContent = "Updated " + new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit", second: "2-digit"}) + ".";
+    this.refTitle();
     if (!again) { this.recent(sym); (this.plines || []).forEach(l => l.p = null); this.fmlMem = null; }
     const d = this.data;
     $("lkBody").hidden = false;
@@ -3424,10 +3780,15 @@ const Lookup = {
     this.scheduleAuto();
   },
   maSettings() { const m = store.get("lookup:ma", MA_DEFAULT); return MA_DEFAULT.map((dflt, i) => Object.assign({}, dflt, m[i] || {})); },
+  refTitle() {                            // the refresh icon's hover text: what it does, when it last updated, auto-refresh
+    $("lkRefresh").title = ["Refresh: load the very latest prices and bars for this stock now. The last 16 minutes of the 1D-1M charts come from the real-time IEX feed (the free plan delays the full-market feed 15 minutes).",
+      $("lkUpdated").textContent, $("lkAutoNote").textContent].filter(Boolean).join("\n");
+  },
+  fmlLines() { return this.maSettings().slice(0, 2); },     // the two lines the formulas (and Bot Trader) use
   drawMaSet() {
-    $("lkMaSet").innerHTML = this.maSettings().map((m, i) => `<span class="maset" title="Line ${i + 1}: simple (SMA) or exponential (EMA) average over this many trading days. Leave empty to hide.">
-      <i style="background:${MA_COLORS[i]}"></i><select>${["SMA", "EMA"].map(t => `<option ${t === m.t ? "selected" : ""}>${t}</option>`).join("")}</select>
-      <input type="number" min="2" max="500" placeholder="off" value="${m.n}"></span>`).join("");
+    $("lkMaSet").innerHTML = this.maSettings().map((m, i) => `<span class="maset" title="Line ${i + 1}: simple (SMA) or exponential (EMA) average over this many trading days. Tick to show it on the chart. ${i < 2 ? "The buy / sell formulas use lines 1 and 2 whether they're shown or not; leave the number empty to switch the line off." : "Line 3 is only drawn: the formulas don't use it."}">
+      <input type="checkbox" class="ma-on" ${m.on !== false ? "checked" : ""}><i style="background:${MA_COLORS[i]}"></i><select>${["SMA", "EMA"].map(t => `<option ${t === m.t ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <input type="number" class="ma-n" min="2" max="500" placeholder="off" value="${m.n}"></span>`).join("");
   },
   drawStars() {                            // a gold star where each saved breakout scan that included this ticker was run
     const box = $("lkStars"); box.innerHTML = "";
@@ -3485,7 +3846,9 @@ const Lookup = {
     const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
     $("lkPlineNote").textContent = "";
     const shown = this.plines.filter(l => l.show);
-    cv.style.pointerEvents = (shown.length && geo && geo.n >= 2) || this.canPan() ? "auto" : "none";   // lines to drag, or the chart to drag sideways
+    cv.style.pointerEvents = (shown.length && geo && geo.n >= 2) || this.canPan() || this.tlMode || this.tl().length ? "auto" : "none";   // lines to drag or draw, or the chart to drag sideways
+    this.drawTrend(g, geo);
+    this.tlPaint();
     if (!shown.length || !geo || geo.n < 2) return;
     const {L, R, T, ph, lo, hi, price} = geo, last = price[price.length - 1];
     const yOf = p => T + ph * (1 - (p - lo) / (hi - lo)), xAt = i => L + (W - L - R) * geo.fx(i);
@@ -3538,6 +3901,185 @@ const Lookup = {
     }
     $("lkPlineNote").textContent = notes.join(" · ") + " · drag a line by its price tag or the line itself; double-click to reset";
   },
+  // ---- trend lines: straight lines pinned to (time, price), saved for each stock in this browser ----
+  tl() {
+    const sym = this.data && this.data.symbol;
+    if (!sym) return [];
+    if (this._tlSym !== sym) { this._tlSym = sym; this._tl = store.get("lookup:tl:" + sym, []); }
+    return this._tl;
+  },
+  tlSave() {
+    const sym = this.data && this.data.symbol; if (!sym) return;
+    if (this._tl.length) store.set("lookup:tl:" + sym, this._tl); else { try { localStorage.removeItem("hub:lookup:tl:" + sym); } catch (e) {} }
+    this.tlPaint();
+  },
+  tlPaint() {
+    const n = this.tl().length;
+    $("lkTlClear").disabled = !n; $("lkTlClear").textContent = n ? `Remove trend lines (${n})` : "Remove trend lines";
+    $("lkTlDraw").classList.toggle("on", !!this.tlMode);
+    $("lkTlDraw").innerHTML = this.tlMode ? "&#9998; Drawing&hellip; (Esc to stop)" : "&#9998; Trend line";
+  },
+  // time <-> position on this chart (bar index, with fractions between bars and past either end)
+  tlIdx(t) {
+    const ref = this._tlRef; if (!ref || ref.times.length < 2) return null;
+    const tt = ref.times, m = tt.length;
+    let k;
+    if (t <= tt[0]) k = (t - tt[0]) / (tt[1] - tt[0] || 1);
+    else if (t >= tt[m - 1]) k = m - 1 + (t - tt[m - 1]) / (tt[m - 1] - tt[m - 2] || 1);
+    else { let a = 0, b = m - 1; while (b - a > 1) { const c = (a + b) >> 1; if (tt[c] <= t) a = c; else b = c; } k = a + (t - tt[a]) / (tt[b] - tt[a] || 1); }
+    return k - ref.off;
+  },
+  tlX(i, geo) {                                // a (fractional) bar index -> x on the chart
+    const pw = geo.W - geo.L - geo.R, n = geo.n, fx = geo.fx;
+    let f;
+    if (i <= 0) f = fx(0) + i * (fx(1) - fx(0));
+    else if (i >= n - 1) f = fx(n - 1) + (i - n + 1) * (fx(n - 1) - fx(n - 2));
+    else { const a = Math.floor(i); f = fx(a) + (i - a) * (fx(a + 1) - fx(a)); }
+    return geo.L + pw * f;
+  },
+  tlPoint(e, geo) {                            // the mouse -> {t, p}
+    const r = $("lkOverlay").getBoundingClientRect(), pw = geo.W - geo.L - geo.R, ref = this._tlRef;
+    const xx = Math.max(geo.L, Math.min(geo.W - geo.R, e.clientX - r.left)), yy = Math.max(geo.T, Math.min(geo.T + geo.ph, e.clientY - r.top));
+    const f = (xx - geo.L) / pw;
+    let a = 0; while (a + 1 < geo.n - 1 && geo.fx(a + 1) <= f) a++;
+    const i = a + Math.max(0, Math.min(1, (f - geo.fx(a)) / ((geo.fx(a + 1) - geo.fx(a)) || 1)));
+    const abs = ref.off + i, k = Math.min(ref.times.length - 2, Math.floor(abs));
+    const t = ref.times[k] + (abs - k) * (ref.times[k + 1] - ref.times[k]);
+    return {t, p: geo.lo + (1 - (yy - geo.T) / geo.ph) * (geo.hi - geo.lo)};
+  },
+  tlXY(pt, geo) {
+    const i = this.tlIdx(pt.t); if (i === null) return null;
+    return {x: this.tlX(i, geo), y: geo.T + geo.ph * (1 - (pt.p - geo.lo) / (geo.hi - geo.lo))};
+  },
+  tlSeg(l, geo) {                              // the line's two ends on screen (stretched to the right edge when "Extend right" is on)
+    let a = this.tlXY(l.a, geo), b = this.tlXY(l.b, geo); if (!a || !b) return null;
+    if (b.x < a.x) [a, b] = [b, a];
+    if ($("lkTlExt").checked && b.x - a.x > 0.5) { const xe = geo.W - geo.R; if (xe > b.x) b = {x: xe, y: a.y + (b.y - a.y) * (xe - a.x) / (b.x - a.x)}; }
+    return [a, b];
+  },
+  drawTrend(g, geo) {
+    if (!geo || geo.n < 2 || !this._tlRef) return;
+    const lines = this.tl().slice(); if (this.tlDraft) lines.push(Object.assign({draft: true}, this.tlDraft));
+    if (!lines.length) return;
+    g.save(); g.beginPath(); g.rect(geo.L, geo.T, geo.W - geo.L - geo.R, geo.ph); g.clip();
+    for (const l of lines) {
+      const s = this.tlSeg(l, geo); if (!s) continue;
+      const hot = l === this.tlHover;
+      g.strokeStyle = hot ? "#d81b60" : "#00897b"; g.lineWidth = hot ? 2.6 : 1.8; g.setLineDash(l.draft ? [5, 4] : []);
+      g.beginPath(); g.moveTo(s[0].x, s[0].y); g.lineTo(s[1].x, s[1].y); g.stroke();
+      g.setLineDash([]);
+      for (const pt of [l.a, l.b]) {                       // the two ends: drag handles
+        const q = this.tlXY(pt, geo); if (!q) continue;
+        g.beginPath(); g.arc(q.x, q.y, hot ? 5 : 3.5, 0, Math.PI * 2);
+        g.fillStyle = hot ? "#fff" : g.strokeStyle; g.fill();
+        if (hot) { g.lineWidth = 2; g.stroke(); }
+      }
+    }
+    g.restore();
+  },
+  tlHandle(e, geo) {                           // an end of a trend line under the mouse (within 8 px)
+    if (!geo || !this._tlRef) return null;
+    const r = $("lkOverlay").getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    let best = null, bd = 8;
+    for (const l of this.tl()) for (const end of ["a", "b"]) {
+      const q = this.tlXY(l[end], geo); if (!q) continue;
+      const d = Math.hypot(px - q.x, py - q.y); if (d <= bd) { bd = d; best = {l, end}; }
+    }
+    return best;
+  },
+  tlNear(e, geo) {                             // the trend line under the mouse (within 6 px)
+    if (!geo || !this._tlRef) return null;
+    const r = $("lkOverlay").getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    let best = null, bd = 6;
+    for (const l of this.tl()) {
+      const s = this.tlSeg(l, geo); if (!s) continue;
+      const [a, b] = s, dx = b.x - a.x, dy = b.y - a.y, len = dx * dx + dy * dy;
+      const u = len ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / len)) : 0;
+      const d = Math.hypot(px - (a.x + u * dx), py - (a.y + u * dy));
+      if (d <= bd) { bd = d; best = l; }
+    }
+    return best;
+  },
+  initTrend() {
+    const cv = $("lkOverlay");
+    $("lkTlExt").checked = store.get("lookup:tlExt", true);
+    $("lkTlExt").onchange = () => { store.set("lookup:tlExt", $("lkTlExt").checked); this.drawOverlay(); };
+    const stop = () => { this.tlMode = false; this.tlDraft = null; this.tlWait = false; this.tlPaint(); this.drawOverlay(); };
+    $("lkTlDraw").onclick = () => { if (this.tlMode) return stop(); if (!this.data) return toast("Load a stock first", false); this.tlMode = true; this.tlPaint(); this.drawOverlay(); };
+    $("lkTlClear").onclick = () => {
+      const n = this.tl().length; if (!n) return;
+      if (!confirm(`Remove all ${n} trend line${n === 1 ? "" : "s"} on ${this.data.symbol}?`)) return;
+      this._tl = []; this.tlSave(); this.drawOverlay();
+    };
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && this.tlMode) stop(); });
+    const finish = () => {
+      const d = this.tlDraft; this.tlDraft = null; this.tlWait = false; this.tlMode = false;
+      const geo = $("lkChart")._geo, a = geo && this.tlXY(d.a, geo), b = geo && this.tlXY(d.b, geo);
+      if (a && b && Math.hypot(a.x - b.x, a.y - b.y) >= 6) { this.tl().push({a: d.a, b: d.b}); this.tlSave(); }
+      this.tlPaint(); this.drawOverlay();
+    };
+    // capture phase: runs before the price-line / pan handlers, and stops them while drawing
+    cv.addEventListener("pointerdown", e => {
+      if (!this.tlMode && e.button === 0 && this.tl().length) {        // grab an end (move that end) or the line (move all of it)
+        const geo = $("lkChart")._geo, h = this.tlHandle(e, geo), l = h ? null : this.tlNear(e, geo);
+        if (h || l) {
+          e.stopImmediatePropagation(); e.preventDefault();
+          const line = h ? h.l : l;
+          this.tlDrag = {line, end: h ? h.end : null, from: this.tlPoint(e, geo), a0: Object.assign({}, line.a), b0: Object.assign({}, line.b)};
+          this.tlHover = line;
+          try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+          cv.style.cursor = "grabbing";
+          return;
+        }
+      }
+      if (!this.tlMode || e.button !== 0) return;
+      const geo = $("lkChart")._geo; if (!geo || geo.n < 2) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      const pt = this.tlPoint(e, geo);
+      if (this.tlWait) { this.tlDraft.b = pt; return finish(); }          // second click
+      this.tlDraft = {a: pt, b: pt}; this.tlDown = {x: e.clientX, y: e.clientY};
+      try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    }, true);
+    cv.addEventListener("pointermove", e => {
+      const geo = $("lkChart")._geo;
+      if (this.tlDraft) { e.stopImmediatePropagation(); this.tlDraft.b = this.tlPoint(e, geo); this.drawOverlay(); return; }
+      if (this.tlDrag) {
+        e.stopImmediatePropagation();
+        const d = this.tlDrag, pt = this.tlPoint(e, geo);
+        if (d.end) d.line[d.end] = pt;
+        else { const dt = pt.t - d.from.t, dp = pt.p - d.from.p;
+               d.line.a = {t: d.a0.t + dt, p: d.a0.p + dp}; d.line.b = {t: d.b0.t + dt, p: d.b0.p + dp}; }
+        this.drawOverlay(); return;
+      }
+      if (this.tlMode) { e.stopImmediatePropagation(); cv.style.cursor = "crosshair"; return; }
+      if (this.panDrag || this.dragLine) return;
+      const end = this.tl().length ? this.tlHandle(e, geo) : null, h = end ? end.l : this.tl().length ? this.tlNear(e, geo) : null;
+      if (h !== this.tlHover) { this.tlHover = h; this.drawOverlay(); }
+      if (h) { e.stopImmediatePropagation(); cv.style.cursor = end ? "move" : "grab";
+               cv.title = end ? "Drag to move this end · right-click to remove the line" : "Drag to move the whole line · drag an end to move just that end · right-click to remove"; }
+      else cv.title = "";
+    }, true);
+    cv.addEventListener("pointerup", e => {
+      if (this.tlDrag) {
+        e.stopImmediatePropagation(); this.tlDrag = null; this.tlSave();
+        try { cv.releasePointerCapture(e.pointerId); } catch (x) {}
+        cv.style.cursor = "grab"; this.drawOverlay(); return;
+      }
+      if (!this.tlDraft || this.tlWait) return;
+      e.stopImmediatePropagation();
+      try { cv.releasePointerCapture(e.pointerId); } catch (x) {}
+      const moved = Math.hypot(e.clientX - this.tlDown.x, e.clientY - this.tlDown.y);
+      if (moved >= 6) finish(); else this.tlWait = true;                  // a click, not a drag: the next click ends it
+    }, true);
+    cv.addEventListener("pointerleave", () => { if (this.tlHover && !this.tlDrag) { this.tlHover = null; this.drawOverlay(); } });
+    cv.addEventListener("contextmenu", e => {
+      if (this.tlMode) { e.preventDefault(); return stop(); }
+      const geo = $("lkChart")._geo, hh = this.tlHandle(e, geo), l = hh ? hh.l : this.tlNear(e, geo); if (!l) return;
+      e.preventDefault();
+      this._tl.splice(this._tl.indexOf(l), 1); this.tlHover = null; this.tlSave(); this.drawOverlay();
+      toast("Trend line removed");
+    });
+  },
   initChartMax() {
     const p = $("lkChartPanel"); if (!p || p._onMax) return;
     const fit = () => {
@@ -3568,6 +4110,7 @@ const Lookup = {
     initMaxPanels(); this.initChartMax();
     $("lkPanToday").onclick = () => { this.pan = 0; this.chart(); };
     this.initVline();
+    this.initTrend();
     this.plines = [{id: 1, color: "#1b8a3c", show: store.get("lookup:pline", false), p: null, key: "lookup:pline", btn: "lkPlineToggle"},
                    {id: 2, color: "#c62828", show: store.get("lookup:pline2", false), p: null, key: "lookup:pline2", btn: "lkPline2Toggle"}];
     const paint = () => this.plines.forEach(l => { $(l.btn).textContent = (l.show ? "Hide line " : "Show line ") + l.id; });
@@ -3584,6 +4127,32 @@ const Lookup = {
       const yy = Math.max(geo.T, Math.min(geo.T + geo.ph, e.clientY - r.top));
       return geo.lo + (1 - (yy - geo.T) / geo.ph) * (geo.hi - geo.lo);
     };
+    // hover an arrow: say what it is (Actual: the signal and why, or the real fill; Formulas: the buy / sell)
+    const tip = document.createElement("div"); tip.className = "lk-arrowtip"; tip.hidden = true; $("lkStack").appendChild(tip);
+    const arrowAt = e => {
+      const geo = $("lkChart")._geo; if (!geo || !geo.hits) return null;
+      const r = $("lkChart").getBoundingClientRect(), xx = e.clientX - r.left, yy = e.clientY - r.top;
+      if (xx < 0 || yy < 0 || xx > r.width || yy > r.height) return null;
+      let best = null;
+      for (const h of geo.hits) if (xx >= h.x1 && xx <= h.x2 && yy >= h.y1 && yy <= h.y2) { const d = Math.abs(xx - (h.x1 + h.x2) / 2); if (!best || d < best.d) best = {h, d}; }
+      return best && best.h.m;
+    };
+    const tipText = m => {
+      if (m.tip) return m.tip + (m.sig && m.sig.created_at ? `\n${new Date(m.sig.created_at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"})}` : "");
+      if (m.fill) return `Real fill: ${m.lbl}`;
+      if (m.carried) return "Already holding when the chart starts (bought before its left edge)";
+      return `${m.up ? "Buy" : "Sell"} arrow${m.t ? " · " + fmtDateText(String(m.t).slice(0, 10)) : ""}${m.px ? " at " + money(m.px) : ""}`;
+    };
+    $("lkStack").addEventListener("pointermove", e => {
+      if (this.panDrag || this.dragLine || this.tlDrag) { tip.hidden = true; return; }
+      const m = arrowAt(e);
+      if (!m) { tip.hidden = true; return; }
+      tip.textContent = tipText(m); tip.hidden = false;
+      const sr = $("lkStack").getBoundingClientRect(), w = tip.offsetWidth;
+      let lx = e.clientX - sr.left + 14; if (lx + w > sr.width - 4) lx = e.clientX - sr.left - w - 14;
+      tip.style.left = Math.max(4, lx) + "px"; tip.style.top = (e.clientY - sr.top + 14) + "px";
+    });
+    $("lkStack").addEventListener("pointerleave", () => { tip.hidden = true; });
     // drag empty chart space sideways = move back / forward in time (daily ranges); a price line under the mouse is dragged instead
     let raf = 0;
     cv.addEventListener("pointerdown", e => {
@@ -3725,7 +4294,7 @@ const Lookup = {
       const ser = (m.t === "EMA" ? emaSeries : smaSeries)(src, m.n);
       const full = dailyLines ? bars.map(b => { const k = dayIdx[String(b.t).slice(0, 10)]; return k === undefined ? null : ser[k]; }) : ser;
       const v = full.slice(from);
-      if (this.showMa !== false) lines.push({v, color: MA_COLORS[i]});
+      if (this.showMa !== false && m.on !== false) lines.push({v, color: MA_COLORS[i]});
       series.push({i, n: m.n, t: m.t, v, full});
     });
     let markers = [], rules = "", rulesHtml = "", err = "", carry = null, span = null, dailySig = false;
@@ -3740,7 +4309,7 @@ const Lookup = {
         // 1D-1M with "signals from daily bars": run the formulas on the daily bars (as on 3M and longer)
         // and put each arrow on the last bar of its day
         const dc = dayBars.map(b => b.c);
-        const ds = this.maSettings().filter(m => m.n && m.n <= dc.length).sort((a, b) => a.n - b.n).map(m => (m.t === "EMA" ? emaSeries : smaSeries)(dc, m.n));
+        const ds = this.fmlLines().filter(m => m.n && m.n <= dc.length).sort((a, b) => a.n - b.n).map(m => (m.t === "EMA" ? emaSeries : smaSeries)(dc, m.n));
         const r = runFormulas(buyF, sellF, fmlContext(dayBars, ds[0] || null, ds[1] || null, {daily: true, barMin: 390, dayBars, volSame: extra.volSame, liveMinutes: extra.liveMinutes}), 0);
         err = r.err || "";
         const visDay = vis.map(b => String(b.t).slice(0, 10)), lastOf = {}, dIdx = {};
@@ -3751,7 +4320,7 @@ const Lookup = {
         span = {daily: true, firstAbs: dIdx[visDay[0]] ?? 0, lastAbs: dIdx[visDay[visDay.length - 1]] ?? dayBars.length - 1};
       } else {
         // run from the first bar loaded (not the chart's left edge), so every range agrees on what was bought and sold
-        const pr = series.slice().sort((a, b) => a.n - b.n);        // fast = shorter line, slow = longer
+        const pr = series.filter(x => x.i < 2).sort((a, b) => a.n - b.n);        // lines 1 and 2: fast = shorter, slow = longer
         const r = runFormulas(buyF, sellF, fmlContext(bars, pr[0] ? pr[0].full : null, pr[1] ? pr[1].full : null, extra || {}), 0);
         err = r.err || "";
         markers = r.markers.filter(m => m.i >= from).map(m => ({...m, i: m.i - from, abs: m.i, t: bars[m.i].t}));
@@ -3802,6 +4371,7 @@ const Lookup = {
     const chg = (last / base - 1) * 100;
     const ma = this.maLines(all.map(r => r.c), from, "bars", all, Object.assign({daily: false, barMin: parseInt(x.timeframe) || 5, dayBars: d.bars}, this.liveExtra(d.bars)));
     if (this.mode === "actual") this.actualMarkers(ma, b, false);
+    this._tlRef = {times: b.map(r => Date.parse(r.t)), off: 0};
     this.sim = {symbol: d.symbol, markers: ma.markers, rules: ma.rules, carry: ma.carry, unit: ma.unit, bars: b, times: b.map(r => r.t), closes: b.map(r => r.c), daily: false,
       barMin: parseInt(x.timeframe) || 5, rangeLabel: {"1d": "1D", "5d": "5D", "2w": "2W", "1m": "1M"}[x.range], timeframe: x.timeframe.replace("Min", "-minute") + " bars"};
     this._div = this.dayLines ? b.map((r, i) => i && String(r.t).slice(0, 10) !== String(b[i - 1].t).slice(0, 10) ? i : 0).filter(Boolean) : null;
@@ -3839,6 +4409,7 @@ const Lookup = {
     this._actVis = {bars: bars.slice(from), daily: true};
     if (this.mode === "actual") this.actualMarkers(ma, bars.slice(from), true);
     const rl = ($$("#lkRange button.on")[0] || {}).textContent || "";
+    this._tlRef = {times: d.bars.map(b => Date.parse(b.t)), off: from};     // trend lines: every bar's time, and where this view starts
     this.sim = {symbol: d.symbol, markers: ma.markers, rules: ma.rules, carry: ma.carry, unit: ma.unit, bars: bars.slice(from), times: bars.slice(from).map(b => b.t), closes: closes.slice(from), daily: true,
       rangeLabel: this.pan ? `${rl} ending ${fmtDateText(bars[bars.length - 1].t).slice(0, 10)}` : rl, timeframe: "daily bars", past: !!this.pan};
     this.paintPan(bars[from].t, bars[bars.length - 1].t);
@@ -4123,7 +4694,7 @@ const Lookup = {
     $("fitBars").onchange = e => this.fitStock(true, {test_bars: +e.target.value});
     $("fitMode").onchange = e => this.fitStock(true, {mode: e.target.value});
       if ($("fitUseMa")) $("fitUseMa").onclick = async () => {
-        const ma = this.maSettings().filter(m => +m.n).map(m => ({t: m.t, n: +m.n}));
+        const ma = this.fmlLines().filter(m => +m.n).map(m => ({t: m.t, n: +m.n}));
         if (!confirm(`Bot Trader's Watcher and fitter will use ${ma.map(m => m.t + " " + m.n).join(" / ")} as their trend lines from now on, for every stock. Go ahead?`)) return;
         try { await api("/api/bt/set_ma", {body: {ma}}); }
         catch (e) { return toast(e.message, false); }
@@ -4190,8 +4761,8 @@ const Lookup = {
       out.push(`Period: your chart shows <b>${per(+this.range)}</b>, the fitter tested <b>${per(+st.test_bars)}</b>.`);
     const usesLines = f => /d\.(fast|slow)/.test(Array.isArray(f.code) ? f.code.join("\n") : String(f.code || ""));
     const lines = list => JSON.stringify((list || []).filter(m => m && +m.n).map(m => [m.t, +m.n]).sort((x, y) => x[1] - y[1]));
-    if (u.ma && lines(this.maSettings()) !== lines(u.ma) && [...Fml.ofSide("buy"), chartSell].some(f => f && usesLines(f)))
-      out.push(`Trend lines: your chart ${esc(this.maSettings().filter(m => +m.n).map(m => m.t + " " + m.n).join(" / "))}, the fitter ${esc(u.ma.filter(m => +m.n).map(m => m.t + " " + m.n).join(" / "))} (Watcher setting). Only matters for formulas that use the trend lines.
+    if (u.ma && lines(this.fmlLines()) !== lines(u.ma) && [...Fml.ofSide("buy"), chartSell].some(f => f && usesLines(f)))
+      out.push(`Trend lines: your chart ${esc(this.fmlLines().filter(m => +m.n).map(m => m.t + " " + m.n).join(" / "))}, the fitter ${esc(u.ma.filter(m => +m.n).map(m => m.t + " " + m.n).join(" / "))} (Watcher setting). Only matters for formulas that use the trend lines.
         <button class="small" id="fitUseMa" title="Bot Trader's Watcher and fitter use these lines from now on (setting watcher.ma), then this stock is tested again">Use my chart's trend lines for Bot Trader</button>`);
     return out;
   },
@@ -4353,7 +4924,8 @@ const Lookup = {
       const rows = await runJob("insider_lookup", withUA({symbols: [this.data.symbol], days: $("lkInsDays").value, codes: "P S"}), {status: $("lkInsStatus"), run: $("lkIns")});
       this.ins.setRows(rows);
       const b = rows.filter(r => r.code === "P"), s = rows.filter(r => r.code === "S");
-      const people = list => new Set(list.map(r => String(r.insider || r.owner || "").trim().toUpperCase().replace(/\s+/g, " ")).filter(Boolean)).size;
+      const people = list => new Set(list.flatMap(r => String(r.insider || r.owner || "").split(";"))       // "A; B" = one trade both reported
+        .map(n => n.trim().toUpperCase().replace(/[.,]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean)).size;
       // how far back the oldest of these trades is (calendar days to today); none found = the days searched
       const span = list => {
         const ts = list.map(r => Date.parse(String(r.trade_date || "").slice(0, 10) + "T12:00:00")).filter(t => !isNaN(t));
@@ -4367,6 +4939,75 @@ const Lookup = {
   },
 };
 TAB_HOOKS.lookup = () => Lookup.init();
+
+// =====================================================================
+//  Formula Ranking (Research): how often each formula was picked for a stock sent to the Bot Trader
+// =====================================================================
+const FmlRank = {
+  init() {
+    this.table = new DataTable("frTable", {key: "fmlrank", empty: "No formulas were picked in this time frame.", sort: {key: "picks", dir: -1}, icons: true,
+      rowClass: r => r.side === "Buy" ? "fr-buy" : "fr-sell",
+      fileBase: () => "formula_ranking",
+      columns: [{key: "side", label: "Side"}, {key: "name", label: "Formula"}, {key: "picks", label: "Times picked", help: "Each time a stock was sent to the Bot Trader with this formula (a stock sent again counts again)"},
+        {key: "share_pct", label: "% of picks", fmt: v => v == null ? "" : v.toFixed(1) + "%", help: "Share of all the buy (or sell) picks in this time frame"},
+        {key: "stocks", label: "Stocks", help: "Different stocks it was picked for"},
+        {key: "by_fit", label: "By Formula Fitter", help: "Picked because the Formula Fitter found it best for that stock"},
+        {key: "by_active", label: "As the active formula", help: "No fitted pair for the stock, so it got the active formula"},
+        {key: "by_hand", label: "Hand-picked", help: "Set by hand on the Bot Watch List"},
+        {key: "last", label: "Last picked", type: "date"}, {key: "first", label: "First picked", type: "date", hidden: true},
+        {key: "file", label: "File", hidden: true}, {key: "status", label: "Status"}]});
+    const r = store.get("fmlrank:range", "30");
+    $("frRange").value = r; $("frFrom").value = store.get("fmlrank:from", ""); $("frTo").value = store.get("fmlrank:to", "");
+    const custom = () => $$(".frCustom").forEach(x => x.hidden = $("frRange").value !== "custom");
+    $("frRange").onchange = () => { custom(); store.set("fmlrank:range", $("frRange").value); if ($("frRange").value !== "custom" || $("frFrom").value || $("frTo").value) this.load(); };
+    $("frFrom").onchange = $("frTo").onchange = () => this.load();          // custom dates: shows as soon as a date is picked
+    custom();
+    this.side = store.get("fmlrank:side", "both");
+    const segOn = () => $$("#frSide button").forEach(b => b.classList.toggle("on", b.dataset.side === this.side));
+    $$("#frSide button").forEach(b => b.onclick = e => { e.preventDefault(); this.side = b.dataset.side; store.set("fmlrank:side", this.side); segOn(); this.draw(); });
+    segOn();
+    $("frZero").checked = store.get("fmlrank:zero", false);
+    $("frZero").onchange = () => { store.set("fmlrank:zero", $("frZero").checked); this.draw(); };
+    $("frForm").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); this.load(); } });
+    this.load();
+  },
+  // the time frame as [from, to) in UTC, from this computer's own midnights
+  span() {
+    const v = $("frRange").value, mid = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }, now = new Date();
+    if (v === "all") return [null, null, "all time"];
+    if (v === "today") return [mid(now), null, "today"];
+    if (v === "ytd") return [new Date(now.getFullYear(), 0, 1), null, "this year"];
+    if (v === "custom") {
+      const f = $("frFrom").value, t = $("frTo").value;
+      store.set("fmlrank:from", f); store.set("fmlrank:to", t);
+      const from = f ? new Date(f + "T00:00:00") : null, to = t ? new Date(new Date(t + "T00:00:00").getTime() + 864e5) : null;
+      return [from, to, (f ? fmtDateText(f) : "the start") + " to " + (t ? fmtDateText(t) : "now")];
+    }
+    const d = mid(now); d.setDate(d.getDate() - (+v - 1));
+    return [d, null, `the last ${v} days`];
+  },
+  // Buys / Sells / Both: only filters what's already loaded
+  draw() {
+    if (!this.rows) return;
+    const zero = $("frZero").checked;
+    this.table.setRows(this.rows.filter(r => (this.side === "both" || r.side.toLowerCase() === this.side) && (zero || r.picks > 0)));
+  },
+  async load() {
+    const [from, to, label] = this.span();
+    if (from && to && from >= to) return toast("The From date must be before the To date", false);
+    $("frNote").textContent = "Loading...";
+    try {
+      const qs = new URLSearchParams(); if (from) qs.set("from", from.toISOString()); if (to) qs.set("to", to.toISOString());
+      const r = await api("/api/bt/formula_rank?" + qs);
+      this.rows = r.rows.map(({active, deleted, ...x}) => Object.assign(x, {side: x.side === "buy" ? "Buy" : "Sell",
+        status: [active ? "active formula" : "", deleted ? "file removed" : ""].filter(Boolean).join(", ")}));
+      this.draw();
+      $("frNote").textContent = `${label[0].toUpperCase() + label.slice(1)}: ${r.totals.buy} buy and ${r.totals.sell} sell picks.` +
+        (r.recorded_from ? ` Records start ${fmtDateText(r.recorded_from)}` + (r.backfilled ? " (the earliest ones were filled in from the watch list: one pick per stock added; earlier re-sends of the same stock weren't recorded)." : ".") : " Nothing recorded yet.");
+    } catch (e) { $("frNote").textContent = ""; toast(e.message, false); }
+  }
+};
+TAB_HOOKS.fmlrank = () => FmlRank.init();
 
 // =====================================================================
 //  IPO
@@ -4828,7 +5469,7 @@ const BotList = {
 TAB_HOOKS.botlist = () => BotList.init();
 
 // =====================================================================
-//  ACCOUNTS (Trader > Accounts): Bot Trader's paper accounts
+//  ACCOUNTS (Admin > Accounts & Users): Bot Trader's paper accounts and users
 // =====================================================================
 const Accounts = {
   st: null,
@@ -4856,19 +5497,20 @@ const Accounts = {
     const rows = $("acShowRemoved").checked ? all : all.filter(a => !a.removed);
     if (!rows.length) { $("acTable").innerHTML = `<tr><td class="muted">No accounts yet. Press Add account.</td></tr>`; return; }
     $("acTable").innerHTML = `<tr><th>#</th><th>Name</th><th>User</th><th>Status</th><th>Key</th><th>Alpaca acct</th>
-      <th class="num">Max invested</th><th class="num">Per trade</th><th class="num">Max positions</th><th class="num">Daily loss stop</th>
+      <th>Trading</th><th>Money</th><th class="num">Slots</th><th class="num">Daily loss stop</th>
       <th class="num">Open pos / orders</th><th class="num">Trades</th><th></th></tr>` + rows.map(a => `<tr data-id="${a.id}"${a.removed ? ' style="opacity:.5"' : ""}>
       <td>${a.id}</td><td><b>${esc(a.label)}</b><div class="small muted">${esc(a.mode)}</div></td><td>${esc(a.user || "")}</td>
       <td>${a.removed ? "removed" : a.enabled ? '<span class="pillv" style="background:#d9f3df;color:#14532d">ENABLED</span>' : '<span class="pillv" style="background:#eceff3;color:#444">disabled</span>'}</td>
       <td><code>${esc(a.key || "none")}</code>${a.key_readable ? "" : ' <span class="small" style="color:var(--bad)">wrong BOT_SECRET_KEY?</span>'}</td>
       <td>${esc(a.account_number || "")}</td>
-      <td class="num">${this.money(a.max_total_invested)}</td><td class="num">${this.money(a.max_per_trade)}</td><td class="num">${a.max_positions}</td>
+      <td>${a.trading_on ? '<span class="pillv" style="background:#d9f3df;color:#14532d">ON</span>' : '<span class="pillv" style="background:#eceff3;color:#444">paused</span>'}</td>
+      <td>${a.money_mode === "all" ? "all the money" : "limit " + this.money(a.money_limit)}</td><td class="num">${a.slots ?? ""}</td>
       <td class="num">${this.money(a.max_daily_loss)}</td><td class="num">${a.open_positions} / ${a.open_orders}</td><td class="num">${a.trades}</td>
       <td style="white-space:nowrap">${a.removed ? "" : `
         <button class="secondary small" data-act="test" title="Ask Alpaca for this account's equity, cash and buying power">Test</button>
         ${a.enabled ? `<button class="secondary small" data-act="disable" title="Stop new buys and formula sells for this account">Disable</button>`
                     : `<button class="small" data-act="enable" title="Test the keys, then let the Trader use this account">Enable</button>`}
-        <button class="secondary small" data-act="edit" title="Name, user and money limits">Edit</button>
+        <button class="secondary small" data-act="edit" title="Name, user, money, slots and trading on / off">Edit</button>
         <button class="secondary small" data-act="keys" title="Replace this account's Alpaca keys">Keys</button>
         <button class="danger small" data-act="remove" title="Delete it (no trades) or archive it (has trades)">Remove</button>`}</td></tr>`).join("");
     $$("#acTable button[data-act]").forEach(b => b.onclick = () => this.act(b.dataset.act, +b.closest("tr").dataset.id, b));
@@ -4876,14 +5518,26 @@ const Accounts = {
   acct(id) { return this.st.accounts.find(a => a.id === id); },
   drawUsers() {
     const us = this.st.users || [];
-    $("acUsers").innerHTML = `<tr><th>#</th><th>Name</th><th>Username</th><th>Role</th><th>Email</th><th>Phone</th><th class="num">Accounts</th><th></th></tr>` +
+    $("acUsers").innerHTML = `<tr><th>#</th><th>Name</th><th>Username</th><th>Role</th><th>Login</th><th>Email</th><th>Phone</th><th class="num">Accounts</th><th></th></tr>` +
       us.map(u => `<tr data-id="${u.id}"><td>${u.id}</td><td><b>${esc(u.display_name)}</b></td><td>${esc(u.username)}</td><td>${esc(u.role)}</td>
+        <td class="small">${!u.has_password ? '<span class="muted">no password yet</span>' : u.must_change_password ? "temporary password" : "password set"}${u.last_login ? `<div class="muted">last ${esc(u.last_login)}</div>` : ""}</td>
         <td>${esc(u.email)}</td><td>${esc(u.phone)}</td><td class="num">${u.accounts || '<span class="muted">none yet</span>'}</td>
         <td style="white-space:nowrap"><button class="secondary small" data-uact="edit">Edit</button>
+          <button class="secondary small" data-uact="pw" title="Give a temporary password; they choose their own when they log in">Password</button>
+          <button class="secondary small" data-uact="view" title="Open their My Account page">My Account</button>
           <button class="danger small" data-uact="remove">Remove</button></td></tr>`).join("");
     $$("#acUsers button[data-uact]").forEach(b => b.onclick = async () => {
       const u = us.find(x => x.id === +b.closest("tr").dataset.id), s = $("acUserStatus");
       if (b.dataset.uact === "edit") return this.userForm(u);
+      if (b.dataset.uact === "view") { showTab("me"); setTimeout(() => { if ($("meUser")) { $("meUser").value = String(u.id); $("meUser").onchange && $("meUser").onchange(); } }, 400); return; }
+      if (b.dataset.uact === "pw") {
+        const pw = prompt(`Temporary password for ${u.display_name} (at least 8 characters, letters and numbers).\n\nTell it to them; they choose their own when they log in. Their current sessions end.`);
+        if (!pw) return;
+        try { await this.post({action: "user_password", id: u.id, password: pw}, b); s.className = "status"; s.innerHTML = `&#9989; Temporary password set for ${esc(u.display_name)}`;
+              toast(`Temporary password set for ${u.display_name}`); }
+        catch (e) { s.className = "status error"; s.textContent = "Password NOT changed: " + e.message; alert(`The password was NOT changed for ${u.display_name}:\n\n${e.message}`); }
+        return;
+      }
       if (!confirm(`Remove user "${u.display_name}"?`)) return;
       s.className = "status"; s.innerHTML = '<span class="spinner"></span> removing';
       try { const r = await this.post({action: "user_remove", id: u.id}, b); s.innerHTML = `&#9989; ${esc(u.display_name)} ${esc(r.removed)}`; }
@@ -4965,20 +5619,23 @@ const Accounts = {
         <label class="f">Name <input id="acLabel" value="${esc(isNew ? "" : a.label)}" placeholder="e.g. Carmen paper" autocomplete="off" style="width:200px"></label>
         <label class="f">User <select id="acUser">${isNew ? '<option value="">Pick a user</option>' : ""}${st.users.map(u => `<option value="${u.id}"${a && a.user_id === u.id ? " selected" : ""}>${esc(u.display_name || u.username)}</option>`).join("")}</select></label>
       </div>
-      <h3 style="margin:14px 0 4px">Money limits</h3>
+      <h3 style="margin:14px 0 4px">Money and slots</h3>
       <div class="grid-form">
-        <label class="f" title="All open positions and unfilled buys together">Max total invested $ <input id="acTot" type="number" min="1" step="100" value="${d.max_total_invested}" style="width:120px"></label>
-        <label class="f">Max per trade $ <input id="acPer" type="number" min="1" step="50" value="${d.max_per_trade}" style="width:110px"></label>
-        <label class="f">Max positions <input id="acPos" type="number" min="1" max="500" step="1" value="${d.max_positions}" style="width:90px"></label>
-        <label class="f" title="No new buys for the rest of the day once the account is down this much today. Empty = no stop.">Daily loss stop $ <input id="acLoss" type="number" min="0" step="50" value="${d.max_daily_loss ?? ""}" placeholder="none" style="width:110px"></label>
+        <label class="f" title="All the money in the Alpaca account, or only a limit (plus the bot's own profits)">Money the bot uses <select id="acMode">
+          <option value="limit"${(d.money_mode || "limit") === "limit" ? " selected" : ""}>Only a limit</option><option value="all"${d.money_mode === "all" ? " selected" : ""}>All the money</option></select></label>
+        <label class="f">Limit $ <input id="acTot" type="number" min="50" step="100" value="${d.money_limit ?? 2000}" style="width:120px"></label>
+        <label class="f" title="Stocks held at once; each buy is the bot's money / slots">Slots <input id="acPos" type="number" min="1" max="10" step="1" value="${d.slots ?? 4}" style="width:70px"></label>
+        <label class="f" title="No new buys for the rest of the day once the bot&#39;s own trades are down this much today (hand-bought stocks don&#39;t count). Empty = no stop.">Daily loss stop $ <input id="acLoss" type="number" min="0" step="50" value="${d.max_daily_loss ?? ""}" placeholder="none" style="width:110px"></label>
+        ${isNew ? "" : `<label class="c" style="align-self:end"><input type="checkbox" id="acTrading" ${a.trading_on ? "checked" : ""}> Trading on</label>`}
       </div>
       ${isNew ? `<h3 style="margin:14px 0 4px">Alpaca PAPER keys</h3>${this.keyFields(true)}
         <label class="c" style="margin-top:10px"><input type="checkbox" id="acEnable"> Enable it straight away (the Trader starts using it within seconds)</label>` : ""}
       <div class="row" style="margin-top:14px"><button id="acSave">${isNew ? "Test keys and save" : "Save"}</button><span id="acFormStatus" class="status"></span></div>`);
     if (isNew) this.wireKeys();
     $("acSave").onclick = async () => {
-      const body = {label: $("acLabel").value, user_id: +$("acUser").value, max_total_invested: $("acTot").value, max_per_trade: $("acPer").value,
-                    max_positions: $("acPos").value, max_daily_loss: $("acLoss").value};
+      const body = {label: $("acLabel").value, user_id: +$("acUser").value, money_mode: $("acMode").value, money_limit: $("acTot").value,
+                    slots: $("acPos").value, max_daily_loss: $("acLoss").value};
+      if (!isNew) body.trading_on = $("acTrading").checked;
       const s = $("acFormStatus");
       s.className = "status"; s.innerHTML = '<span class="spinner"></span> ' + (isNew ? "testing the keys with Alpaca" : "saving");
       try {
@@ -5001,6 +5658,204 @@ const Accounts = {
   },
 };
 TAB_HOOKS.accounts = () => Accounts.init();
+
+// =====================================================================
+//  MY ACCOUNT: a user's own trading account (the admin can view any user)
+// =====================================================================
+function addPwEyes(root) {          // an eye button in each password box: click to show / hide what's typed
+  const EYE = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`, OFF = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`;
+  (root || document).querySelectorAll("input[data-pw-eye]").forEach(inp => {
+    if (inp.parentElement.classList.contains("pw-wrap")) return;
+    const w = document.createElement("span"); w.className = "pw-wrap"; inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    if (inp.style.width) { w.style.width = inp.style.width; inp.style.width = "100%"; }
+    const b = document.createElement("button"); b.type = "button"; b.className = "pw-eye"; w.appendChild(b);
+    const paint = () => { const shown = inp.type === "text"; b.innerHTML = shown ? OFF : EYE;
+      b.title = shown ? "Hide the password" : "Show the password"; b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", String(shown)); };
+    b.onclick = e => { e.preventDefault(); inp.type = inp.type === "password" ? "text" : "password"; paint(); inp.focus(); };
+    paint();
+  });
+}
+const Me = {
+  uid: null, me: null, acct: null, ov: null, timer: null,
+  q() { return this.uid ? `user=${this.uid}` : ""; },
+  async init() {
+    addPwEyes($("tab-me"));
+    $("meSlots").innerHTML = Array.from({length: 10}, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
+    $("meShowKeys").onchange = () => { $("meKey").type = $("meSecret").type = $("meShowKeys").checked ? "text" : "password"; };
+    $("meConnectBtn").onclick = () => this.connect();
+    $("meSave").onclick = () => this.save();
+    $("meKeysBtn").onclick = () => this.keys();
+    $("mePwBtn").onclick = () => this.password($("mePwOld").value, $("mePwNew").value, $("mePwStatus2"));
+    $("mePwSave").onclick = async () => {
+      if ($("mePw1").value !== $("mePw2").value) { $("mePwStatus").className = "status error"; $("mePwStatus").textContent = "The two don't match."; return; }
+      if (await this.password(null, $("mePw1").value, $("mePwStatus"))) { WHO.must_change_password = false; this.load(); }
+    };
+    $("meRefresh").onclick = () => this.overview();
+    $("meSellAll").onclick = () => this.sellAll(); $("meSellAll2").onclick = () => this.sellAll();
+    const pane = name => {                   // the tabs across the top: one section at a time (remembered)
+      if (!$$("#meTabBar button[data-pane]").some(b => b.dataset.pane === name)) name = "overview";
+      $$("#meTabBar button[data-pane]").forEach(b => { const on = b.dataset.pane === name; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
+      $$("#tab-me .me-pane").forEach(p => { p.hidden = p.dataset.pane !== name; });
+      const cur = document.querySelector(`#meTabBar button[data-pane="${name}"]`);       // on a phone the tab row scrolls: keep this one in view
+      if (cur) $("meTabBar").scrollLeft = Math.max(0, cur.offsetLeft - 20);
+      store.set("me:pane", name);
+    };
+    $$("#meTabBar button[data-pane]").forEach(b => b.onclick = () => pane(b.dataset.pane));
+    this.showPane = pane;
+    pane(store.get("me:pane", "overview"));
+    $("meCsv").onclick = e => { e.preventDefault(); if (this.acct) location.href = `/api/me/trades.csv?account=${this.acct.id}&${this.q()}`; };
+    if (WHO && WHO.role === "admin") {
+      try {
+        const st = await api("/api/bt/accounts");
+        $("meUser").innerHTML = st.users.map(u => `<option value="${u.id}">${esc(u.display_name || u.username)}</option>`).join("");
+        if (!WHO.auto || WHO.id) $("meUser").value = String(WHO.id || st.users[0]?.id || "");
+        $("meViewAs").hidden = false;
+        $("meUser").onchange = () => { this.uid = +$("meUser").value === WHO.id ? null : +$("meUser").value; this.load(); };
+      } catch (e) {}
+    }
+    setInterval(() => { if (!document.hidden && $("tab-me").classList.contains("active") && this.acct) this.overview(true); }, 30000);
+    this.load();
+  },
+  async load() {
+    const mustPw = WHO && WHO.must_change_password && !this.uid;
+    $("mePwPanel").hidden = !mustPw; $("meMain").hidden = mustPw;
+    if (mustPw) return;
+    try { this.me = await api("/api/me?" + this.q()); }
+    catch (e) { $("meSub").textContent = e.message; return; }
+    this.acct = this.me.accounts[0] || null;
+    $("meTitle").textContent = this.uid ? `${this.me.user.name}'s account` : "My Account";
+    $("meConnect").hidden = !!this.acct; $("meTabsWrap").hidden = !this.acct;
+    if (this.acct && this.showPane) this.showPane(store.get("me:pane", "overview"));      // now visible: scroll its tab into view
+    $("mePwBox").style.display = this.uid || (WHO && WHO.auto && !this.uid && !WHO.id) ? "none" : "";
+    if (!this.acct) { $("meTrading").innerHTML = ""; $("meSub").textContent = "No Alpaca account connected yet."; return; }
+    this.fillSettings();
+    this.overview();
+  },
+  fillSettings() {
+    const a = this.acct;
+    document.querySelector(`input[name=meOn][value="${a.trading_on ? 1 : 0}"]`).checked = true;
+    document.querySelector(`input[name=meMode][value="${a.money_mode}"]`).checked = true;
+    $("meLimit").value = a.money_limit; $("meSlots").value = String(a.slots); $("meLoss").value = a.max_daily_loss ?? ""; $("meEarn").checked = a.skip_earnings;
+    $("meKeyNow").innerHTML = `${esc(a.label)} &middot; key <code>${esc(a.key || "none")}</code> &middot; Alpaca ${esc(a.account_number || "")} &middot; ${esc(a.mode)}`;
+    $("meTrading").innerHTML = a.trading_on ? `<span class="pillv" style="background:#d9f3df;color:#14532d">TRADING ON</span>` : `<span class="pillv" style="background:#eceff3;color:#444">PAUSED</span>`;
+  },
+  money: v => v == null ? "&ndash;" : (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}),
+  // the magnifier to the stock's chart on the Graph page (admins only: users can't open the Graph)
+  lk(sym) { return window.WHO && WHO.role !== "admin" ? "" : `<a class="lk" data-sym="${esc(sym)}" title="Open ${esc(sym)} on the Graph page, showing what the bot did">&#128269;</a>`; },
+  signed(v, pct) { if (v == null) return "&ndash;"; return pct ? (v > 0 ? "+" : "") + v.toFixed(2) + "%" : (v > 0 ? "+" : "") + this.money(v); },
+  cls: v => v == null ? "" : v > 0 ? "pos" : v < 0 ? "neg" : "",
+  async overview(quiet) {
+    if (!this.acct) return;
+    if (!quiet) { $("meStatus").className = "status"; $("meStatus").innerHTML = '<span class="spinner"></span>'; }
+    let o;
+    try { o = await api(`/api/me/overview?account=${this.acct.id}&${this.q()}`); }
+    catch (e) { $("meStatus").className = "status error"; $("meStatus").textContent = e.message; return; }
+    this.ov = o; this.acct = o.account; this.fillSettings();
+    $("meStatus").className = "status"; $("meStatus").textContent = o.error ? o.error : "";
+    const t = o.totals, sl = o.slots || {}, al = o.alpaca || {};
+    const card = (k, v, c, tip, pri) => `<div class="me-card"${pri ? " data-pri" : ""} title="${esc(tip || "")}"><div class="k">${k}</div><div class="v ${c || ""}">${v}</div></div>`;
+    $("meSub").textContent = `${o.account.money_mode === "all" ? "All the money" : "Only my limit: $" + Number(o.account.money_limit).toLocaleString()} · ${o.account.slots} slots`;
+    $("meCards").innerHTML = [
+      card("Bot money", this.money(sl.money), "", "The bot's cash plus what its open stocks are worth now", 1),
+      card("Slots used", sl.slots ? `${sl.used} of ${sl.slots}` : "&ndash;", "", "Open bot positions plus unfilled bot buys", 1),
+      card("Slot size now", this.money(sl.slot_size), "", "Bot money / slots: the next buy is about this much"),
+      card("Cash the bot may spend", this.money(sl.spendable), "", sl.unsettled ? `${this.money(sl.unsettled)} from today's sales settles next business day` : "Settled cash"),
+      card("Today", this.signed(t.today_pl), this.cls(t.today_pl), "Today's change on bot positions, plus today's sales", 1),
+      card("Open P/L", this.signed(t.open_pl), this.cls(t.open_pl), "Since buying, on the stocks still held", 1),
+      card("Realized, all time", this.signed(t.realized), this.cls(t.realized), "Profit or loss on every finished trade"),
+      card("Win rate", t.win_rate == null ? "&ndash;" : `${t.win_rate}% <span class="small muted">of ${t.trades}</span>`, "",
+           t.avg_gain != null || t.avg_loss != null ? `Average gain ${this.money(t.avg_gain)}, average loss ${this.money(t.avg_loss)}` : ""),
+      card("S&amp;P 500 (SPY) since your first trade", t.spy_pct == null ? "&ndash;" : this.signed(t.spy_pct, true), this.cls(t.spy_pct),
+           t.first_trade ? `How the S&P 500 (SPY) moved since the close before your first bot trade (${fmtDateText(String(t.first_trade).slice(0, 10))}), to compare with the bot's results` + (t.spy_error ? `. Couldn't load it: ${t.spy_error}` : "") : "Shows once the bot has made a trade"),
+      card("Alpaca Total Equity", this.money(al.equity), "", "The whole Alpaca account, including anything bought by hand")].join("");
+    const ps = o.positions;
+    $("meSellAll").disabled = !ps.some(p => p.status === "open") || ps.some(p => p.sell_all_pending);
+    $("meTabs").innerHTML = ps.length ? `<tr><th>Stock</th><th>Bought</th><th class="num">Shares</th><th class="num">Cost</th><th class="num">Now</th><th class="num">Value</th>
+      <th class="num">P/L</th><th class="num">P/L %</th><th class="num">Today</th><th class="num">Days</th><th class="num">Safety stop</th><th>Sell formula</th><th></th></tr>` +
+      ps.map(p => `<tr><td style="white-space:nowrap"><b>${esc(p.symbol)}</b>${this.lk(p.symbol)}${p.low_funded ? `<span class="lf-tag" title="Bought with less than a full slot (the slot was ${this.money(p.slot_target)}): not enough cash then">low-funded</span>` : ""}</td>
+        <td>${fmtDateText(String(p.entry_time).slice(0, 10))} @ ${this.money(p.entry_price)}</td><td class="num">${+p.qty.toFixed(4)}</td><td class="num">${this.money(p.cost)}</td>
+        <td class="num">${this.money(p.price)}</td><td class="num ${this.cls(p.pl)}" title="Green: worth more than it cost; red: worth less">${this.money(p.value)}</td><td class="num ${this.cls(p.pl)}">${this.signed(p.pl)}</td>
+        <td class="num ${this.cls(p.pl_pct)}">${this.signed(p.pl_pct, true)}</td><td class="num ${this.cls(p.today_pl)}">${this.signed(p.today_pl)}</td><td class="num">${p.days_held}</td>
+        <td class="num">${p.stop ? this.money(p.stop) : "&ndash;"}</td><td>${esc(p.sell_formula || "")}</td>
+        <td style="white-space:nowrap">${p.status === "closing" ? `<span class="small muted">selling&hellip;</span>` : p.request ? `<span class="small muted">sale ${esc(p.request.status === "waiting" ? "queued for the open" : "sent")}</span>${p.request.status === "waiting" ? ` <button class="secondary small" data-cancel="${p.request.id}">Cancel</button>` : ""}`
+          : p.sell_all_pending ? `<span class="small muted">Sell all on its way</span>` : `<button class="danger small" data-sell="${p.id}" data-sym="${esc(p.symbol)}" data-val="${p.value ?? ""}">Sell now</button>`}</td></tr>`).join("") +
+      `<tr style="font-weight:700"><td colspan="3">Total</td><td class="num">${this.money(t.open_cost)}</td><td></td><td class="num ${this.cls(t.open_pl)}">${this.money(t.open_value)}</td>
+        <td class="num ${this.cls(t.open_pl)}">${this.signed(t.open_pl)}</td><td class="num ${this.cls(t.open_pl)}">${t.open_cost ? this.signed(t.open_pl / t.open_cost * 100, true) : ""}</td><td colspan="5"></td></tr>`
+      : `<tr><td class="muted">No open positions.</td></tr>`;
+    const action = p => p.status === "closing" ? `<span class="small muted">selling&hellip;</span>` : p.request ? `<span class="small muted">sale ${esc(p.request.status === "waiting" ? "queued for the open" : "sent")}</span>${p.request.status === "waiting" ? ` <button class="secondary" data-cancel="${p.request.id}">Cancel the sale</button>` : ""}`
+      : p.sell_all_pending ? `<span class="small muted">Sell all on its way</span>` : `<button class="danger" data-sell="${p.id}" data-sym="${esc(p.symbol)}" data-val="${p.value ?? ""}">Sell ${esc(p.symbol)} now</button>`;
+    $("mePosCards").innerHTML = ps.length ? ps.map(p => `<div class="pos-card"><div class="pc-top"><span class="sym">${esc(p.symbol)}</span>${this.lk(p.symbol)}${p.low_funded ? `<span class="lf-tag">low-funded</span>` : ""}
+        <span class="pc-pl ${this.cls(p.pl)}">${this.signed(p.pl)} &middot; ${this.signed(p.pl_pct, true)}</span></div>
+        <div class="pc-grid"><span>Shares</span><b>${+p.qty.toFixed(4)}</b><span>Now</span><b>${this.money(p.price)}</b>
+          <span>Cost</span><b>${this.money(p.cost)}</b><span>Value</span><b class="${this.cls(p.pl)}">${this.money(p.value)}</b>
+          <span>Today</span><b class="${this.cls(p.today_pl)}">${this.signed(p.today_pl)}</b><span>Stop</span><b>${p.stop ? this.money(p.stop) : "&ndash;"}</b>
+          <span>Bought</span><b>${fmtDateText(String(p.entry_time).slice(0, 10))}</b><span>Days</span><b>${p.days_held}</b></div>${action(p)}</div>`).join("")
+      + `<div class="pos-card" style="font-weight:700">Total <span class="${this.cls(t.open_pl)}">${this.money(t.open_value)}</span> &middot; <span class="${this.cls(t.open_pl)}">${this.signed(t.open_pl)}</span></div>`
+      : `<div class="muted">No open positions.</div>`;
+    $("meSellAll2").disabled = $("meSellAll").disabled;
+    $("meClosedList").innerHTML = o.closed.length ? o.closed.slice(0, 50).map(c => `<div class="cl-row"><b>${esc(c.symbol)}</b>
+        <span class="small muted">sold ${c.exit_time ? fmtDateText(String(c.exit_time).slice(0, 10)) : ""} &middot; ${esc(c.reason || "")}</span>
+        <span class="pl ${this.cls(c.pl)}">${this.signed(c.pl)} (${this.signed(c.pl_pct, true)})</span></div>`).join("") : `<div class="muted">No finished trades yet.</div>`;
+    $$("#meTabs button[data-sell], #mePosCards button[data-sell]").forEach(b => b.onclick = () => this.sell(+b.dataset.sell, b.dataset.sym, b.dataset.val));
+    $$("#meTabs button[data-cancel], #mePosCards button[data-cancel]").forEach(b => b.onclick = async () => {
+      try { await api("/api/me/cancel", {body: {request_id: +b.dataset.cancel, user: this.uid}}); this.overview(); } catch (e) { toast(e.message, false); } });
+    const att = o.attention || [];
+    $("meAttention").hidden = !att.length;
+    $("meAttention").innerHTML = att.length ? `<h3>&#9888;&#65039; Needs attention (${att.length})</h3>` + att.map(x => `<div class="at-row ${esc(x.level)}"><span class="lv">${x.level === "error" ? "&#9940;" : "&#9888;&#65039;"}</span>
+        ${x.at ? `<span class="small muted">${new Date(x.at).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}</span>` : ""} ${esc(x.message)}</div>`).join("")
+      + `<div class="small muted" style="margin-top:4px">Problems from today, Alpaca's account status and the last check against Alpaca. Routine skips (no free slot, earnings, paused) stay in Today's activity.</div>` : "";
+    const va = o.account.verified_at, vn = o.account.verify_note || "", bad = /differ|could not reach/.test(vn);
+    $("meVerified").innerHTML = va ? `<span style="color:${bad ? "#c62828" : "#1b8a3c"}">${bad ? "&#9888;&#65039;" : "&#9989;"}</span> Last checked with Alpaca: <b>${new Date(va).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"})}</b> &middot; ${esc(vn)}
+      <span class="muted">(every 15 minutes while the market is open, and once after the close)</span>` : `<span class="muted">Not checked with Alpaca yet (the Trader checks every 15 minutes while the market is open).</span>`;
+    const rq = o.requests.filter(r => r.status !== "cancelled").slice(0, 4);
+    $("meReqs").innerHTML = rq.map(r => `${fmtDateText(r.created_at)} &middot; ${r.kind === "sell_all" ? "Sell all" : "Sell now"}: <b>${esc(r.status)}</b>${r.result ? " &middot; " + esc(r.result) : ""}`).join("<br>");
+    $("meClosed").innerHTML = o.closed.length ? `<tr><th>Stock</th><th>Bought</th><th>Sold</th><th class="num">Shares</th><th class="num">Days</th><th class="num">P/L</th><th class="num">P/L %</th><th>Why it sold</th></tr>` +
+      o.closed.map(c => `<tr><td><b>${esc(c.symbol)}</b>${c.low_funded ? '<span class="lf-tag">low-funded</span>' : ""}</td><td>${fmtDateText(String(c.entry_time).slice(0, 10))} @ ${this.money(c.entry_price)}</td>
+        <td>${c.exit_time ? fmtDateText(String(c.exit_time).slice(0, 10)) : ""} @ ${this.money(c.exit_price)}</td><td class="num">${+c.qty.toFixed(4)}</td><td class="num">${c.days_held}</td>
+        <td class="num ${this.cls(c.pl)}">${this.signed(c.pl)}</td><td class="num ${this.cls(c.pl_pct)}">${this.signed(c.pl_pct, true)}</td><td>${esc(c.reason || "")}</td></tr>`).join("")
+      : `<tr><td class="muted">No finished trades yet.</td></tr>`;
+    $("meActCount").textContent = o.activity.length ? String(o.activity.length) : "";
+    $("meAct").innerHTML = o.activity.length ? o.activity.map(e => `<div><span class="small muted">${new Date(e.at).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}</span> ${esc(e.message)}</div>`).join("")
+      : `<div class="muted">Nothing yet today.</div>`;
+  },
+  async sell(pid, sym, val) {
+    if (!confirm(`Sell all of ${sym} now at market${val ? ` (worth about $${(+val).toLocaleString()})` : ""}?\n\nIts safety stop is cancelled first. If the market is closed, the sale waits for the next open.`)) return;
+    try { await api("/api/me/sell", {body: {account_id: this.acct.id, position_id: pid, user: this.uid}}); toast(`${sym}: sale requested`); this.overview(); }
+    catch (e) { toast(e.message, false); }
+  },
+  async sellAll() {
+    const ps = (this.ov?.positions || []).filter(p => p.status === "open");
+    if (!confirm(`Sell ALL ${ps.length} bot position(s) at market: ${ps.map(p => p.symbol).join(", ")}?\n\nTrading is paused too, so the bot doesn't buy again until you switch it back on. If the market is closed, the sales wait for the next open.`)) return;
+    try { await api("/api/me/sell", {body: {account_id: this.acct.id, all: true, user: this.uid}}); toast("Sell all requested; trading paused"); this.overview(); }
+    catch (e) { toast(e.message, false); }
+  },
+  async save() {
+    const s = $("meSaveStatus"); s.className = "status"; s.innerHTML = '<span class="spinner"></span>';
+    const body = {account_id: this.acct.id, user: this.uid, trading_on: document.querySelector("input[name=meOn]:checked").value === "1",
+                  money_mode: document.querySelector("input[name=meMode]:checked").value, money_limit: $("meLimit").value,
+                  slots: +$("meSlots").value, max_daily_loss: $("meLoss").value, skip_earnings: $("meEarn").checked};
+    try { this.acct = await api("/api/me/settings", {body}); this.fillSettings(); s.innerHTML = "&#9989; Saved"; this.overview(true); }
+    catch (e) { s.className = "status error"; s.textContent = e.message; }
+  },
+  async connect() {
+    const s = $("meConnectStatus"); s.className = "status"; s.innerHTML = '<span class="spinner"></span> testing the keys with Alpaca';
+    try { await api("/api/me/keys", {body: {key: $("meKey").value, secret: $("meSecret").value, user: this.uid}}); $("meKey").value = $("meSecret").value = "";
+          s.innerHTML = "&#9989; Connected. Check the settings below, then switch trading on."; this.load(); }
+    catch (e) { s.className = "status error"; s.textContent = e.message; }
+  },
+  async keys() {
+    const s = $("meKeysStatus"); s.className = "status"; s.innerHTML = '<span class="spinner"></span> testing';
+    try { await api("/api/me/keys", {body: {account_id: this.acct.id, key: $("meKey2").value, secret: $("meSecret2").value, user: this.uid}});
+          $("meKey2").value = $("meSecret2").value = ""; s.innerHTML = "&#9989; Keys replaced"; this.load(); }
+    catch (e) { s.className = "status error"; s.textContent = e.message; }
+  },
+  async password(old, nw, s) {
+    s.className = "status"; s.innerHTML = '<span class="spinner"></span>';
+    try { await api("/api/me/password", {body: {old, new: nw}}); s.innerHTML = "&#9989; Password changed"; return true; }
+    catch (e) { s.className = "status error"; s.textContent = e.message; return false; }
+  },
+};
+TAB_HOOKS.me = () => Me.init();
 
 // =====================================================================
 //  JSON VIEWER (layout saved per file name)
@@ -5184,7 +6039,7 @@ const LOOKUP_HELP = [
 
   ["What's drawn on the chart"],
   ["Dark line", "The stock's price (closing price of each bar). White in dark mode."],
-  ["Blue and orange lines", "Your two trend lines (moving averages), set in the Trend lines boxes."],
+  ["Blue, orange and purple lines", "Your three trend lines (moving averages), set in the Trend lines boxes. The buy / sell formulas use lines 1 (blue) and 2 (orange); line 3 (purple, 200-day SMA to start) is only drawn."],
   ["Purple line", "VWAP (1D-1M only, when switched on): the average price paid that day, weighted by volume. Big traders use it as a fair-value line; price above VWAP = buyers in control that day."],
   ["Dashed grey line", "On 1D: yesterday's close. On 5D-1M: the first bar's open. The note says how far the price is from it."],
   ["Volume bars", "Shares traded in each bar. Green = the bar closed above where it opened, red = closed below, grey = unchanged. Tall bars mean heavy trading."],
@@ -5201,7 +6056,7 @@ const LOOKUP_HELP = [
   ["Notes under the chart", "What the range shows, the price change across it, the current buy and sell formulas, and how many buys and sells they made."],
 
   ["Chart buttons"],
-  ["Hide / Show trend lines", "Hides the two moving-average lines (the arrows still work)."],
+  ["Hide / Show trend lines", "Hides all the moving-average lines at once (the arrows still work). The tick box by each line shows or hides just that line."],
   ["Show / Hide VWAP", "Adds the purple VWAP line. Only on 1D, 5D, 2W and 1M."],
   ["Hide / Show arrows", "Hides the buy and sell arrows, the stop line and the Show Trades button."],
   ["Show Trades $", "Tests the arrows as if you had traded them, and lists every trade (see Show Trades below)."],
@@ -5211,7 +6066,7 @@ const LOOKUP_HELP = [
   ["Hide / Show RSI", "Hides the RSI chart under the price chart."],
   ["Show / Hide MACD", "Shows the MACD chart under the RSI (off at first). The slider line reaches down through it."],
   ["Formulas ⚙", "Opens the panel for choosing and adjusting the buy and sell formulas."],
-  ["Trend lines boxes", "For each line choose SMA (simple: every bar counts the same) or EMA (exponential: recent bars count more, so it turns sooner) and the number of bars. Empty box = line off. Popular: 20 / 50 / 200, or 9 and 21 EMA for swing trading."],
+  ["Trend lines boxes", "Tick box = draw this line or not (lines 1 and 2 still drive the formulas when not drawn). For each line choose SMA (simple: every bar counts the same) or EMA (exponential: recent bars count more, so it turns sooner) and the number of bars. Empty box = line off. Popular: 20 / 50 / 200, or 9 and 21 EMA for swing trading."],
   ["Remembered", "Every switch, range and setting here is remembered in this browser."],
 
   ["Price lines and slider"],
@@ -5329,8 +6184,18 @@ Object.assign(HELP, {
 // =====================================================================
 //  start
 // =====================================================================
-fillSources(); refreshTickFiles(); refreshStatus(); setInterval(refreshStatus, 60000);
-showTab((location.hash || "").slice(1) || store.get("tab", "account"));
+window.WHO = null;
+(async () => {
+  try { WHO = await api("/api/whoami"); } catch (e) { WHO = {role: "admin", auto: true, name: "This PC"}; }
+  const box = $("whoBox");
+  if (WHO.auto) box.innerHTML = `This PC (admin) &middot; <a href="/login" title="Log in as another user, e.g. to test their page">log in as&hellip;</a>`;
+  else box.innerHTML = `<b>${esc(WHO.name)}</b> &middot; <a href="#" id="logoutLink">log out</a>`;
+  const lo = $("logoutLink"); if (lo) lo.onclick = async e => { e.preventDefault(); try { await api("/api/logout", {body: {}}); } catch (x) {} location.href = "/login"; };
+  if (WHO.role !== "admin") { document.body.classList.add("role-user"); refreshStatus(); setInterval(refreshStatus, 60000); showTab("me"); return; }
+  fillSources(); refreshTickFiles(); refreshStatus(); setInterval(refreshStatus, 60000);
+  SigAlert.start();
+  showTab((location.hash || "").slice(1) || store.get("tab", "account"));
+})();
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
 </script>
